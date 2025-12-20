@@ -470,7 +470,8 @@ const OrientationInformationForSchool = ({
   initialCityName,
   initialCityId
 }) => {
-  const { values, setFieldValue, errors, touched } = useFormikContext();
+  const formik = useFormikContext();
+  const { values, setFieldValue, errors, touched, setFieldError, setTouched, validateField } = formik;
  
   // Initialize selectedCampusId from props or Formik values
   const [selectedCampusId, setSelectedCampusId] = useState(() => {
@@ -546,7 +547,6 @@ const OrientationInformationForSchool = ({
     if (campusId && Number(campusId) !== selectedCampusId) {
       const numCampusId = Number(campusId);
       setSelectedCampusId(numCampusId);
-      console.log("🔄 OrientationInfo: Set selectedCampusId to", numCampusId);
     }
   }, [initialCampusId, values.campusId, values.branchId, selectedCampusId]);
  
@@ -555,12 +555,10 @@ const OrientationInformationForSchool = ({
     // Set orientationCity if initialCityName is provided and Formik value is empty
     if (initialCityName && !values.orientationCity) {
       setFieldValue("orientationCity", initialCityName);
-      console.log("🔄 OrientationInfo: Set orientationCity from initialCityName:", initialCityName);
     }
     // Set orientationCityId if initialCityId is provided and Formik value is empty
     if (initialCityId && (!values.orientationCityId || values.orientationCityId === 0 || values.orientationCityId === null)) {
       setFieldValue("orientationCityId", initialCityId);
-      console.log("🔄 OrientationInfo: Set orientationCityId from initialCityId:", initialCityId);
     }
   }, [initialCityName, initialCityId, values.orientationCity, values.orientationCityId, setFieldValue]);
  
@@ -570,7 +568,6 @@ const OrientationInformationForSchool = ({
     if (classIdValue && Number(classIdValue) !== selectedClassId) {
       const numClassId = Number(classIdValue);
       setSelectedClassId(numClassId);
-      console.log("🔄 OrientationInfo: Set selectedClassId to", numClassId);
     }
   }, [values.classId, values.joiningClassId, selectedClassId]);
  
@@ -580,7 +577,6 @@ const OrientationInformationForSchool = ({
     if (orientationIdValue && Number(orientationIdValue) !== selectedOrientationId) {
       const numOrientationId = Number(orientationIdValue);
       setSelectedOrientationId(numOrientationId);
-      console.log("🔄 OrientationInfo: Set selectedOrientationId to", numOrientationId);
     }
   }, [values.orientationId, selectedOrientationId]);
  
@@ -590,10 +586,6 @@ const OrientationInformationForSchool = ({
   // Response: Could be { fee }, { data: { fee } }, { data: fee }, or direct number/string
   useEffect(() => {
     if (orientationFeeData) {
-      console.log(`📊 [SCHOOL] Raw API Response:`, orientationFeeData);
-      console.log(`📊 [SCHOOL] Response type:`, typeof orientationFeeData);
-      console.log(`📊 [SCHOOL] Response keys:`, Object.keys(orientationFeeData || {}));
-     
       // Extract fee from different possible response structures
       let fee = null;
      
@@ -625,8 +617,6 @@ const OrientationInformationForSchool = ({
         fee = orientationFeeData;
       }
      
-      console.log(`🔍 [SCHOOL] Extracted fee value:`, fee, `(type: ${typeof fee})`);
-     
       // If fee was found, format and set it
       if (fee !== null && fee !== undefined && fee !== "") {
         // Convert to number if it's a string
@@ -635,24 +625,12 @@ const OrientationInformationForSchool = ({
         if (!isNaN(feeNumber)) {
           // Format the fee using the same formatter as college version
           const formattedFee = formatFee(feeNumber);
-          console.log(`🔧 [SCHOOL] Setting orientationFee in Formik:`, formattedFee, `(from raw: ${fee})`);
           setFieldValue("orientationFee", formattedFee, false);
-          console.log(`✅ [SCHOOL] Auto-populated course fee: ${formattedFee} for orientationId: ${selectedOrientationId}`);
-        } else {
-          console.warn(`⚠️ [SCHOOL] Fee value is not a valid number:`, fee);
         }
-      } else {
-        console.warn(`⚠️ [SCHOOL] Fee not found in API response. Full response:`, JSON.stringify(orientationFeeData, null, 2));
       }
     }
   }, [orientationFeeData, selectedOrientationId, setFieldValue]);
  
-  // Debug: Log orientationFee value changes
-  useEffect(() => {
-    if (values.orientationFee) {
-      console.log(`🔍 [SCHOOL] Current Formik orientationFee value:`, values.orientationFee);
-    }
-  }, [values.orientationFee]);
  
   // Ensure IDs are stored when they're set directly (from auto-population)
   // This ensures IDs from overviewData are properly stored in Formik
@@ -668,23 +646,19 @@ const OrientationInformationForSchool = ({
       if (values.joiningClassId && !values.classId) {
         setFieldValue("classId", values.joiningClassId);
       }
-      console.log("✅ OrientationInfo: Synced selectedClassId from Formik values:", classIdValue);
     }
- 
+
     // If orientationId is set but selectedOrientationId is not, sync it
     if (values.orientationId && values.orientationId !== 0 && values.orientationId !== null && Number(values.orientationId) !== selectedOrientationId) {
       setSelectedOrientationId(Number(values.orientationId));
-      console.log("✅ OrientationInfo: Synced selectedOrientationId from Formik values:", values.orientationId);
     }
- 
+
     // Ensure campusId and branchId are both set when one is set
     if (values.campusId && values.campusId !== 0 && values.campusId !== null && !values.branchId) {
       setFieldValue("branchId", values.campusId);
-      console.log("✅ OrientationInfo: Set branchId from campusId:", values.campusId);
     }
     if (values.branchId && values.branchId !== 0 && values.branchId !== null && !values.campusId) {
       setFieldValue("campusId", values.branchId);
-      console.log("✅ OrientationInfo: Set campusId from branchId:", values.branchId);
     }
   }, [values.classId, values.joiningClassId, values.orientationId, values.campusId, values.branchId, selectedClassId, selectedOrientationId, setFieldValue]);
  
@@ -710,15 +684,23 @@ const OrientationInformationForSchool = ({
  
   // Handle field changes and store IDs
   const handleFieldChange = (fieldName, value) => {
-    setFieldValue(fieldName, value);
- 
+    // Mark field as touched first
+    setTouched({ ...touched, [fieldName]: true });
+    
+    // Clear error immediately when a valid value is selected
+    if (value && value.trim() !== "") {
+      setFieldError(fieldName, undefined);
+    }
+    
+    // Set the value without immediate validation to prevent error from re-appearing
+    setFieldValue(fieldName, value, false); // false = don't validate immediately
+
     // Store IDs when dropdowns are selected
     if (fieldName === "joiningClass" && classNameToId.has(value)) {
       const id = classNameToId.get(value);
       setSelectedClassId(id);
       setFieldValue("classId", id);
       setFieldValue("joiningClassId", id);
-      console.log(`✅ Stored classId: ${id} and joiningClassId: ${id} for joiningClass: ${value}`);
      
       // Reset child fields
       setFieldValue("orientationName", "");
@@ -733,11 +715,28 @@ const OrientationInformationForSchool = ({
       setFieldValue("orientationId", id);
       // Reset fee when orientation changes (will be auto-populated by API)
       setFieldValue("orientationFee", "");
-      console.log(`✅ Stored orientationId: ${id} for orientationName: ${value}`);
     } else if (fieldName === "studentType" && studentTypeNameToId.has(value)) {
       const id = studentTypeNameToId.get(value);
       setFieldValue("studentTypeId", id);
-      console.log(`✅ Stored studentTypeId: ${id} for studentType: ${value}`);
+    }
+    
+    // Force clear error again after setting value (in case validation ran)
+    if (value && value.trim() !== "") {
+      setTimeout(() => {
+        if (formik.errors[fieldName]) {
+          setFieldError(fieldName, undefined);
+        }
+      }, 0);
+      
+      // Validate after a delay and ensure error stays cleared if value is valid
+      setTimeout(() => {
+        validateField(fieldName).then((validationError) => {
+          const currentError = formik.errors[fieldName];
+          if (currentError && value.trim() !== "") {
+            setFieldError(fieldName, undefined);
+          }
+        });
+      }, 100);
     }
   };
  
@@ -757,7 +756,6 @@ const OrientationInformationForSchool = ({
         setSelectedClassId(id);
         setFieldValue("classId", id);
         setFieldValue("joiningClassId", id);
-        console.log(`🔄 Synced classId: ${id} for joiningClass: ${values.joiningClass}`);
       } else {
         // Try case-insensitive match
         const joiningClassUpper = String(values.joiningClass).toUpperCase().trim();
@@ -766,7 +764,6 @@ const OrientationInformationForSchool = ({
             setSelectedClassId(id);
             setFieldValue("classId", id);
             setFieldValue("joiningClassId", id);
-            console.log(`🔄 Synced classId (case-insensitive): ${id} for joiningClass: ${values.joiningClass}`);
             break;
           }
         }
@@ -780,7 +777,6 @@ const OrientationInformationForSchool = ({
         const id = orientationNameToId.get(values.orientationName);
         setSelectedOrientationId(id);
         setFieldValue("orientationId", id);
-        console.log(`🔄 Synced orientationId: ${id} for orientationName: ${values.orientationName}`);
       } else {
         // Try case-insensitive match
         const orientationNameUpper = String(values.orientationName).toUpperCase().trim();
@@ -788,7 +784,6 @@ const OrientationInformationForSchool = ({
           if (String(key).toUpperCase().trim() === orientationNameUpper) {
             setSelectedOrientationId(id);
             setFieldValue("orientationId", id);
-            console.log(`🔄 Synced orientationId (case-insensitive): ${id} for orientationName: ${values.orientationName}`);
             break;
           }
         }
@@ -801,14 +796,12 @@ const OrientationInformationForSchool = ({
       if (studentTypeNameToId.has(values.studentType)) {
         const id = studentTypeNameToId.get(values.studentType);
         setFieldValue("studentTypeId", id);
-        console.log(`🔄 Synced studentTypeId: ${id} for studentType: ${values.studentType}`);
       } else {
         // Try case-insensitive match
         const studentTypeUpper = String(values.studentType).toUpperCase().trim();
         for (const [key, id] of studentTypeNameToId.entries()) {
           if (String(key).toUpperCase().trim() === studentTypeUpper) {
             setFieldValue("studentTypeId", id);
-            console.log(`🔄 Synced studentTypeId (case-insensitive): ${id} for studentType: ${values.studentType}`);
             break;
           }
         }
@@ -848,7 +841,7 @@ const OrientationInformationForSchool = ({
                 {fname !== "" && renderField(fname, fieldMap, {
                   value: values[fname] ?? "",
                   onChange: (e) => handleFieldChange(fname, e.target.value),
-                  error: touched[fname] && errors[fname],
+                  error: (touched[fname] || formik.submitCount > 0) && formik.errors[fname] ? formik.errors[fname] : null,
                 })}
               </div>
             ))}

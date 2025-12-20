@@ -131,6 +131,8 @@ const CardForms = ({ formData, onChange }) => {
           value={formData.card_amount}
           onChange={onChange}
           type="number"
+          maxLength="9"
+          inputRule="digits"
         />
       </div>
  

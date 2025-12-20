@@ -60,7 +60,6 @@ const OrientationInformation = () => {
   const { data: citiesRaw = [] } = useGetAllCities();
   const { data: campusesRaw } = useGetCampuesByCity(selectedCityId);
   const { data: classesRaw } = useGetClassesByCampus(selectedCampusId);
-  console.log("Classes: ", classesRaw);
   const { data: orientationRaw } = useGetOrientationByClass(
     selectedClassId,
     selectedCampusId
@@ -72,7 +71,6 @@ const OrientationInformation = () => {
   const { data: orientationExtra } = useGetOrientationDatesAndFee(
     selectedOrientationId
   );
-  console.log("OrientationExtra 1: ", orientationExtra);
   // Normalize API results
   const cities = useMemo(() => asArray(citiesRaw), [citiesRaw]);
   const campuses = useMemo(() => asArray(campusesRaw), [campusesRaw]);
@@ -128,8 +126,6 @@ const OrientationInformation = () => {
   // Handle UI Change (Cascading)
   // ==============================
   const onValuesChange = (vals) => {
-    console.log("UI Change:", vals);
- 
     /** ================= CITY UPDATE ================== **/
     if (vals.orientationCity && cityNameToId.has(vals.orientationCity)) {
       const ctId = cityNameToId.get(vals.orientationCity);
@@ -198,9 +194,6 @@ const OrientationInformation = () => {
         // Store classId and joiningClassId in Formik
         setFieldValue("classId", clId);
         setFieldValue("joiningClassId", clId);
-        console.log(
-          `✅ Stored classId: ${clId} and joiningClassId: ${clId} for joiningClass: ${vals.joiningClass}`
-        );
  
         // RESET CHILD FORM FIELDS
         setFieldValue("orientationName", "");
@@ -243,13 +236,9 @@ const OrientationInformation = () => {
   useEffect(() => {
     if (orientationExtra) {
       const o = orientationExtra;
-      console.log("O orientation values: ", o);
       setFieldValue("orientationStartDate", formatToDDMMYYYY(o.startDate));
       setFieldValue("orientationEndDate", formatToDDMMYYYY(o.endDate));
       setFieldValue("orientationFee", Number(o.fee));
-      console.log(
-        `✅ [COLLEGE] Auto-populated: startDate, endDate, and fee for orientationId: ${selectedOrientationId}`
-      );
     }
   }, [orientationExtra, selectedOrientationId, setFieldValue]);
  
@@ -265,11 +254,6 @@ const OrientationInformation = () => {
     ) {
       const numCityId = Number(cityIdValue);
       setSelectedCityId(numCityId);
-      console.log(
-        "🔄 OrientationInfo: Set selectedCityId from Formik to",
-        numCityId,
-        "to trigger branch API"
-      );
     }
   }, [values.orientationCityId, selectedCityId]);
  
@@ -285,11 +269,6 @@ const OrientationInformation = () => {
     ) {
       const numCampusId = Number(campusIdValue);
       setSelectedCampusId(numCampusId);
-      console.log(
-        "🔄 OrientationInfo: Set selectedCampusId from Formik to",
-        numCampusId,
-        "to trigger classes API"
-      );
     }
   }, [values.campusId, values.branchId, selectedCampusId]);
  
@@ -305,11 +284,6 @@ const OrientationInformation = () => {
     ) {
       const numClassId = Number(classIdValue);
       setSelectedClassId(numClassId);
-      console.log(
-        "🔄 OrientationInfo: Set selectedClassId from Formik to",
-        numClassId,
-        "to trigger orientations API"
-      );
     }
   }, [values.classId, values.joiningClassId, selectedClassId]);
  
@@ -325,11 +299,6 @@ const OrientationInformation = () => {
     ) {
       const numOrientationId = Number(orientationIdValue);
       setSelectedOrientationId(numOrientationId);
-      console.log(
-        "🔄 OrientationInfo: Set selectedOrientationId from Formik to",
-        numOrientationId,
-        "to trigger orientation dates/fee API"
-      );
     }
   }, [values.orientationId, selectedOrientationId]);
  
@@ -454,7 +423,6 @@ const OrientationInformation = () => {
                     // Clear error immediately when a valid value is selected
                     if (selectedValue && errors[fname]) {
                       setFieldError(fname, undefined);
-                      console.log(`✅ Cleared error for ${fname} after selection:`, selectedValue);
                     }
                    
                     setFieldValue(fname, selectedValue, false); // false = don't validate immediately

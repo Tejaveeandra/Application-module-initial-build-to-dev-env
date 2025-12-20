@@ -10,7 +10,7 @@ function safeTrim(value) {
 
 /**
  * Validates language information
- * 1st Language and 2nd Language are mandatory
+ * 1st Language, 2nd Language, and 3rd Language are mandatory
  * @param {Object} formData - Form data containing language information
  * @returns {Object} - Object with validation errors { fieldName: errorMessage }
  */
@@ -27,6 +27,12 @@ export function validateLanguageInfo(formData) {
   const secondLanguage = safeTrim(formData.secondLanguage);
   if (!secondLanguage) {
     errors.secondLanguage = "2nd Language is required";
+  }
+
+  // 3rd Language is required
+  const thirdLanguage = safeTrim(formData.thirdLanguage);
+  if (!thirdLanguage) {
+    errors.thirdLanguage = "3rd Language is required";
   }
 
   return errors;

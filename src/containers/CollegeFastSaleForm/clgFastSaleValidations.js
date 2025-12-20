@@ -6,7 +6,7 @@ const onlyLettersSingleSpace = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
 const emailRegex =
   /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[A-Za-z]{2,}$/;
  
-const aaparRegex = /^(?![01])[0-9]{12}$/;
+const aaparRegex = /^(?!0)[0-9]{12}$/;
 const aadharRegex = /^[2-9]{1}[0-9]{11}$/;
  
 const doorNoRegex = /^[A-Za-z0-9\-\/#& ]+$/;
@@ -59,7 +59,7 @@ const collegeFastSaleValidationSchema = (maxConcessionLimit) =>
       .nullable()
       .test(
         "aaparCheck",
-        "Aapar must be 12 digits and cannot start with 0 or 1",
+        "Aapar must be 12 digits and cannot start with 0",
         (val) => !val || aaparRegex.test(val)
       )
       .required("Aapar number is required"),
@@ -99,24 +99,69 @@ const collegeFastSaleValidationSchema = (maxConcessionLimit) =>
     fatherMobile: Yup.string()
       .required("Mobile number is required")
       .matches(/^[6-9]\d{9}$/, "Mobile number must start with 6, 7, 8, or 9 and be exactly 10 digits"),
- 
-    // email: Yup.string().trim().nullable().matches(emailRegex, "Invalid email format"),
- 
-    // sector: Yup.string().nullable(),
-    // occupation: Yup.string().nullable(),
- 
-    // other: Yup.string()
-    //   .nullable()
-    //   .when("sector", {
-    //     is: (v) => v === "Other",
-    //     then: (s) => s.required("Other field is required when sector is Other"),
-    //   }),
- 
-    // motherName: Yup.string()
-    //   .trim()
-    //   .matches(onlyLettersSingleSpace, "Only alphabets allowed, single space only")
-    //   .nullable(),
- 
+
+    fatherEmail: Yup.string()
+      .trim()
+      .required("Father email is required")
+      .matches(emailRegex, "Please enter a valid email address"),
+
+    motherName: Yup.string()
+      .trim()
+      .matches(onlyLettersSingleSpace, "Only alphabets allowed, single space only")
+      .nullable()
+      .required("Mother name is required"),
+
+    motherMobile: Yup.string()
+      .required("Mobile number is required")
+      .matches(/^[6-9]\d{9}$/, "Mobile number must start with 6, 7, 8, or 9 and be exactly 10 digits"),
+
+    motherEmail: Yup.string()
+      .trim()
+      .nullable()
+      .test(
+        "email-format",
+        "Please enter a valid email address",
+        function(value) {
+          // If empty/null/undefined, it's valid (optional field)
+          if (!value || (typeof value === 'string' && value.trim() === "")) {
+            return true;
+          }
+          // If has value, validate email format
+          const trimmedValue = typeof value === 'string' ? value.trim() : String(value);
+          return emailRegex.test(trimmedValue);
+        }
+      ),
+
+    fatherSector: Yup.string()
+      .nullable()
+      .required("Father sector is required"),
+
+    fatherOccupation: Yup.string()
+      .nullable()
+      .required("Father occupation is required"),
+
+    motherSector: Yup.string()
+      .nullable()
+      .required("Mother sector is required"),
+
+    motherOccupation: Yup.string()
+      .nullable()
+      .required("Mother occupation is required"),
+
+    fatherOther: Yup.string()
+      .nullable()
+      .when(["fatherSector", "fatherOccupation"], {
+        is: (sector, occupation) => sector === "Others" && occupation === "Others",
+        then: (schema) => schema.required("Other field is required when sector and occupation are Others"),
+      }),
+
+    motherOther: Yup.string()
+      .nullable()
+      .when(["motherSector", "motherOccupation"], {
+        is: (sector, occupation) => sector === "Others" && occupation === "Others",
+        then: (schema) => schema.required("Other field is required when sector and occupation are Others"),
+      }),
+
     // ===================================================
     // ORIENTATION INFORMATION
     // ===================================================

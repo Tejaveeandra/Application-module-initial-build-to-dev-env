@@ -18,8 +18,8 @@ import {
 } from "../../../../queries/saleApis/clgSaleApis";
 
 const PersonalInformationForSchool = () => {
-  
-  const { values, setFieldValue, errors, touched } = useFormikContext();
+  const formik = useFormikContext();
+  const { values, setFieldValue, errors, touched, setFieldError, setTouched, validateField } = formik;
 
   /* =======================
      Fetch Dropdown Data
@@ -28,17 +28,6 @@ const PersonalInformationForSchool = () => {
   const { data: employeesData } = useGetEmployeesForSale();
   const { data: admissionData } = useGetAdmissionType();
 
-  // Log API data to debug structure
-  useEffect(() => {
-    if (quotaData) {
-      console.log("📋 Quota API Data:", quotaData);
-      console.log("📋 First Quota Item:", quotaData[0]);
-    }
-    if (admissionData) {
-      console.log("📋 Admission Type API Data:", admissionData);
-      console.log("📋 First Admission Type Item:", admissionData[0]);
-    }
-  }, [quotaData, admissionData]);
 
   /* =======================
       Build Field Map & ID Maps
@@ -54,7 +43,6 @@ const PersonalInformationForSchool = () => {
         map.set(name, id);
       }
     });
-    console.log("📋 Quota Name to ID Map:", Array.from(map.entries()));
     return map;
   }, [quotaData]);
 
@@ -68,9 +56,23 @@ const PersonalInformationForSchool = () => {
         map.set(name, id);
       }
     });
-    console.log("📋 Admission Type Name to ID Map:", Array.from(map.entries()));
     return map;
   }, [admissionData]);
+
+  // Create employee name-to-ID map
+  const employeeNameToId = useMemo(() => {
+    const map = new Map();
+    employeesData?.forEach((e) => {
+      const name = e.name || e.employeeName || e.employee_name;
+      const id = e.id || e.employeeId || e.employee_id;
+      if (name && id !== undefined && id !== null) {
+        map.set(name, id);
+        // Also store "name - id" format for easy lookup
+        map.set(`${name} - ${id}`, id);
+      }
+    });
+    return map;
+  }, [employeesData]);
 
   const fieldMap = personalInfoFields.reduce((acc, field) => {
     let f = { ...field };
@@ -80,7 +82,12 @@ const PersonalInformationForSchool = () => {
     }
 
     if (field.name === "employeeId") {
-      f.options = employeesData?.map((e) => e.name) || [];
+      // Format options as "name - id"
+      f.options = employeesData?.map((e) => {
+        const name = e.name || e.employeeName || e.employee_name || '';
+        const id = e.id || e.employeeId || e.employee_id || '';
+        return id ? `${name} - ${id}` : name;
+      }) || [];
     }
 
     if (field.name === "admissionType") {
@@ -119,13 +126,11 @@ const PersonalInformationForSchool = () => {
       if (genderId !== undefined && genderId !== null) {
         // Always set genderId if gender is selected - ensure it's always set
         // This ensures genderId is always set when gender is selected
-        console.log(`✅ Ensuring genderId is set: ${genderId} for gender: ${values.gender} (current genderId: ${values.genderId})`);
         setFieldValue("genderId", genderId);
       }
     } else {
       // Clear genderId if gender is cleared
       if (values.genderId) {
-        console.log(`🔄 Clearing genderId because gender is empty`);
         setFieldValue("genderId", null);
       }
     }
@@ -137,14 +142,12 @@ const PersonalInformationForSchool = () => {
       // Try exact match first
       if (quotaNameToId.has(values.quotaAdmissionReferredBy)) {
         const id = quotaNameToId.get(values.quotaAdmissionReferredBy);
-        console.log(`🔄 Syncing quotaId: ${id} for quotaAdmissionReferredBy: ${values.quotaAdmissionReferredBy}`);
         setFieldValue("quotaId", id);
       } else {
         // Try case-insensitive match
         const quotaUpper = String(values.quotaAdmissionReferredBy).toUpperCase().trim();
         for (const [key, id] of quotaNameToId.entries()) {
           if (String(key).toUpperCase().trim() === quotaUpper) {
-            console.log(`🔄 Syncing quotaId (case-insensitive): ${id} for quotaAdmissionReferredBy: ${values.quotaAdmissionReferredBy}`);
             setFieldValue("quotaId", id);
             break;
           }
@@ -159,7 +162,6 @@ const PersonalInformationForSchool = () => {
       // Try exact match first
       if (admissionTypeNameToId.has(values.admissionType)) {
         const id = admissionTypeNameToId.get(values.admissionType);
-        console.log(`🔄 Syncing appTypeId: ${id} for admissionType: ${values.admissionType}`);
         setFieldValue("appTypeId", id);
       } else {
         // Try case-insensitive match and variations
@@ -169,7 +171,6 @@ const PersonalInformationForSchool = () => {
           if (keyUpper === admissionTypeUpper || 
               keyUpper.includes(admissionTypeUpper) || 
               admissionTypeUpper.includes(keyUpper)) {
-            console.log(`🔄 Syncing appTypeId (case-insensitive): ${id} for admissionType: ${values.admissionType}`);
             setFieldValue("appTypeId", id);
             break;
           }
@@ -246,31 +247,95 @@ const PersonalInformationForSchool = () => {
                     value: values[fname] ?? "",
                     onChange: (e) => {
                       const selectedValue = e.target.value;
-                      console.log(`🔄 Personal Field ${fname} changed to:`, selectedValue);
-                      setFieldValue(fname, selectedValue);
+                      
+                      // IMPORTANT: Prevent clearing quotaAdmissionReferredBy when admissionType changes
+                      if (fname === "admissionType" && selectedValue === values.admissionType) {
+                        return;
+                      }
+                      if (fname === "quotaAdmissionReferredBy" && selectedValue === values.quotaAdmissionReferredBy) {
+                        return;
+                      }
+                      
+                      // Prevent setting empty value if field already has a value
+                      if (!selectedValue || selectedValue.trim() === "") {
+                        if (fname === "quotaAdmissionReferredBy" && values.quotaAdmissionReferredBy) {
+                          return;
+                        }
+                        if (fname === "admissionType" && values.admissionType) {
+                          return;
+                        }
+                      }
+                      
+                      // Mark field as touched first
+                      setTouched({ ...touched, [fname]: true });
+                      
+                      // Clear error immediately when a valid value is selected
+                      if (selectedValue && selectedValue.trim() !== "") {
+                        setFieldError(fname, undefined);
+                      }
+                      
+                      // Set the value without immediate validation to prevent error from re-appearing
+                      setFieldValue(fname, selectedValue, false); // false = don't validate immediately
                       
                       // Store IDs when dropdowns are selected
                       if (fname === "quotaAdmissionReferredBy") {
                         if (quotaNameToId.has(selectedValue)) {
                           const id = quotaNameToId.get(selectedValue);
-                          console.log(`✅ Storing quotaId: ${id} for quota: ${selectedValue}`);
                           setFieldValue("quotaId", id);
-                        } else {
-                          console.warn(`⚠️ quotaNameToId map does not have key: "${selectedValue}"`);
-                          console.warn(`⚠️ Available keys:`, Array.from(quotaNameToId.keys()));
+                        }
+                      } else if (fname === "employeeId") {
+                        // Extract ID from "name - id" format or lookup by name
+                        let employeeId = null;
+                        if (selectedValue.includes(' - ')) {
+                          // Extract ID from "name - id" format
+                          const parts = selectedValue.split(' - ');
+                          if (parts.length >= 2) {
+                            const extractedId = parts[parts.length - 1].trim();
+                            employeeId = Number(extractedId);
+                            if (!isNaN(employeeId)) {
+                              setFieldValue("employeeId", selectedValue); // Store full "name - id" format
+                            }
+                          }
+                        } else if (employeeNameToId.has(selectedValue)) {
+                          // Lookup by name only
+                          employeeId = employeeNameToId.get(selectedValue);
+                          // Update the value to "name - id" format
+                          const employee = employeesData?.find(e => {
+                            const name = e.name || e.employeeName || e.employee_name;
+                            return name === selectedValue;
+                          });
+                          if (employee) {
+                            const formattedValue = `${selectedValue} - ${employeeId}`;
+                            setFieldValue("employeeId", formattedValue);
+                          }
                         }
                       } else if (fname === "admissionType") {
                         if (admissionTypeNameToId.has(selectedValue)) {
                           const id = admissionTypeNameToId.get(selectedValue);
-                          console.log(`✅ Storing appTypeId: ${id} for admissionType: ${selectedValue}`);
                           setFieldValue("appTypeId", id);
-                        } else {
-                          console.warn(`⚠️ admissionTypeNameToId map does not have key: "${selectedValue}"`);
-                          console.warn(`⚠️ Available keys:`, Array.from(admissionTypeNameToId.keys()));
                         }
                       }
+                      
+                      // Force clear error again after setting value (in case validation ran)
+                      if (selectedValue && selectedValue.trim() !== "") {
+                        setTimeout(() => {
+                          if (formik.errors[fname]) {
+                            setFieldError(fname, undefined);
+                          }
+                        }, 0);
+                        
+                        // Validate after a delay and ensure error stays cleared if value is valid
+                        setTimeout(() => {
+                          validateField(fname).then((validationError) => {
+                            const currentError = formik.errors[fname];
+                            if (currentError && selectedValue.trim() !== "") {
+                              setFieldError(fname, undefined);
+                            }
+                          });
+                        }, 100);
+                      }
                     },
-                    error: touched[fname] && errors[fname],
+                    error: (touched[fname] || formik.submitCount > 0) && formik.errors[fname] ? formik.errors[fname] : null,
                   })}
               </div>
             ))}

@@ -153,6 +153,24 @@ export const mapCollegeFormDataToPayload = (formData, academicFormData, paymentD
       const authorizedById = toNumber(formData.authorizedBy);
       const referredById = toNumber(formData.referredBy);
       
+      // Get pro concession fields if "Concession Written on Application" is checked
+      const proConcessionAmount = formData.concessionWrittenOnApplication && formData.concessionAmount 
+        ? toNumber(formData.concessionAmount) 
+        : 0;
+      // Use proConcessionReasonId if available (ID from dropdown), otherwise try to extract from reason field
+      // proConcessionReason should be the ID as string (per swagger type: "string")
+      const proConcessionReason = formData.concessionWrittenOnApplication && formData.proConcessionReasonId 
+        ? String(formData.proConcessionReasonId) 
+        : (formData.concessionWrittenOnApplication && formData.reason 
+          ? String(toNumber(formData.reason)) 
+          : "");
+      // Use proConcessionGivenById if available, otherwise extract from concessionReferredBy
+      const proConcessionGivenBy = formData.concessionWrittenOnApplication && formData.proConcessionGivenById 
+        ? toNumber(formData.proConcessionGivenById) 
+        : (formData.concessionWrittenOnApplication && formData.concessionReferredBy 
+          ? toNumber(formData.concessionReferredBy) 
+          : 0);
+      
       const concession = {
         concessionTypeId: toNumber(formData.firstYearConcessionTypeId),
         concessionAmount: toNumber(formData.firstYearConcession),
@@ -161,7 +179,10 @@ export const mapCollegeFormDataToPayload = (formData, academicFormData, paymentD
         reasonId: reasonId, // Required field - must not be null
         comments: toString(formData.description),
         createdBy: 0, // Update with actual user ID
-        concReferedBy: referredById
+        concReferedBy: referredById,
+        proConcessionAmount: proConcessionAmount,
+        proConcessionReason: proConcessionReason,
+        proConcessionGivenBy: proConcessionGivenBy
       };
       concessions.push(concession);
       console.log('✅ First Year Concession added:', concession);
@@ -206,6 +227,24 @@ export const mapCollegeFormDataToPayload = (formData, academicFormData, paymentD
       const authorizedById = toNumber(formData.authorizedBy);
       const referredById = toNumber(formData.referredBy);
       
+      // Get pro concession fields if "Concession Written on Application" is checked
+      const proConcessionAmount = formData.concessionWrittenOnApplication && formData.concessionAmount 
+        ? toNumber(formData.concessionAmount) 
+        : 0;
+      // Use proConcessionReasonId if available (ID from dropdown), otherwise try to extract from reason field
+      // proConcessionReason should be the ID as string (per swagger type: "string")
+      const proConcessionReason = formData.concessionWrittenOnApplication && formData.proConcessionReasonId 
+        ? String(formData.proConcessionReasonId) 
+        : (formData.concessionWrittenOnApplication && formData.reason 
+          ? String(toNumber(formData.reason)) 
+          : "");
+      // Use proConcessionGivenById if available, otherwise extract from concessionReferredBy
+      const proConcessionGivenBy = formData.concessionWrittenOnApplication && formData.proConcessionGivenById 
+        ? toNumber(formData.proConcessionGivenById) 
+        : (formData.concessionWrittenOnApplication && formData.concessionReferredBy 
+          ? toNumber(formData.concessionReferredBy) 
+          : 0);
+      
       const concession = {
         concessionTypeId: toNumber(formData.secondYearConcessionTypeId),
         concessionAmount: toNumber(formData.secondYearConcession),
@@ -214,7 +253,10 @@ export const mapCollegeFormDataToPayload = (formData, academicFormData, paymentD
         reasonId: reasonId, // Required field - must not be null
         comments: toString(formData.description),
         createdBy: 0, // Update with actual user ID
-        concReferedBy: referredById
+        concReferedBy: referredById,
+        proConcessionAmount: proConcessionAmount,
+        proConcessionReason: proConcessionReason,
+        proConcessionGivenBy: proConcessionGivenBy
       };
       concessions.push(concession);
       console.log('✅ Second Year Concession added:', concession);
@@ -592,14 +634,27 @@ export const mapCollegeApplicationSaleCompleteToPayload = (formData, paymentData
   };
 
   // Map siblings array
+  console.log('🔍 ===== SIBLINGS DATA MAPPING (Complete Sale) =====');
+  console.log('  - formData.siblings:', formData.siblings);
+  console.log('  - formData.siblings type:', typeof formData.siblings);
+  console.log('  - formData.siblings is array?', Array.isArray(formData.siblings));
+  console.log('  - formData.siblings length:', formData.siblings?.length || 0);
+  if (formData.siblings && formData.siblings.length > 0) {
+    console.log('  - First sibling:', formData.siblings[0]);
+  }
+  console.log('====================================================');
+  
   const siblings = (formData.siblings || []).map(sibling => ({
     fullName: toString(sibling.fullName),
     schoolName: toString(sibling.schoolName),
     classId: toNumber(sibling.classId),
     relationTypeId: toNumber(sibling.relationTypeId),
-    genderId: toNumber(sibling.genderId) || 0,
     createdBy: 0
   }));
+  
+  console.log('✅ Mapped siblings array:', siblings);
+  console.log('  - Mapped siblings count:', siblings.length);
+  console.log('====================================================');
 
   // Map concessions array
   const concessions = [];
@@ -644,6 +699,24 @@ export const mapCollegeApplicationSaleCompleteToPayload = (formData, paymentData
     
     // Only add concession if reasonId is valid (required by database)
     if (reasonId > 0) {
+      // Get pro concession fields if "Concession Written on Application" is checked
+      const proConcessionAmount = formData.concessionWrittenOnApplication && formData.concessionAmount 
+        ? toNumber(formData.concessionAmount) 
+        : 0;
+      // Use proConcessionReasonId if available (ID from dropdown), otherwise try to extract from reason field
+      // proConcessionReason should be the ID as string (per swagger type: "string")
+      const proConcessionReason = formData.concessionWrittenOnApplication && formData.proConcessionReasonId 
+        ? String(formData.proConcessionReasonId) 
+        : (formData.concessionWrittenOnApplication && formData.reason 
+          ? String(toNumber(formData.reason)) 
+          : "");
+      // Use proConcessionGivenById if available, otherwise extract from concessionReferredBy
+      const proConcessionGivenBy = formData.concessionWrittenOnApplication && formData.proConcessionGivenById 
+        ? toNumber(formData.proConcessionGivenById) 
+        : (formData.concessionWrittenOnApplication && formData.concessionReferredBy 
+          ? toNumber(formData.concessionReferredBy) 
+          : 0);
+      
       const concession = {
         concessionTypeId: toNumber(formData.firstYearConcessionTypeId),
         concessionAmount: toNumber(formData.firstYearConcession),
@@ -652,7 +725,10 @@ export const mapCollegeApplicationSaleCompleteToPayload = (formData, paymentData
         reasonId: reasonId, // Required field - must not be 0 or null
         comments: toString(formData.description || ''),
         createdBy: 0,
-        concReferedBy: toNumber(formData.referredBy || 0)
+        concReferedBy: toNumber(formData.referredBy || 0),
+        proConcessionAmount: proConcessionAmount,
+        proConcessionReason: proConcessionReason,
+        proConcessionGivenBy: proConcessionGivenBy
       };
       
       concessions.push(concession);
@@ -697,6 +773,24 @@ export const mapCollegeApplicationSaleCompleteToPayload = (formData, paymentData
     
     // Only add concession if reasonId is valid (required by database)
     if (reasonId > 0) {
+      // Get pro concession fields if "Concession Written on Application" is checked
+      const proConcessionAmount = formData.concessionWrittenOnApplication && formData.concessionAmount 
+        ? toNumber(formData.concessionAmount) 
+        : 0;
+      // Use proConcessionReasonId if available (ID from dropdown), otherwise try to extract from reason field
+      // proConcessionReason should be the ID as string (per swagger type: "string")
+      const proConcessionReason = formData.concessionWrittenOnApplication && formData.proConcessionReasonId 
+        ? String(formData.proConcessionReasonId) 
+        : (formData.concessionWrittenOnApplication && formData.reason 
+          ? String(toNumber(formData.reason)) 
+          : "");
+      // Use proConcessionGivenById if available, otherwise extract from concessionReferredBy
+      const proConcessionGivenBy = formData.concessionWrittenOnApplication && formData.proConcessionGivenById 
+        ? toNumber(formData.proConcessionGivenById) 
+        : (formData.concessionWrittenOnApplication && formData.concessionReferredBy 
+          ? toNumber(formData.concessionReferredBy) 
+          : 0);
+      
       const concession = {
         concessionTypeId: toNumber(formData.secondYearConcessionTypeId),
         concessionAmount: toNumber(formData.secondYearConcession),
@@ -705,7 +799,10 @@ export const mapCollegeApplicationSaleCompleteToPayload = (formData, paymentData
         reasonId: reasonId, // Required field - must not be 0 or null
         comments: toString(formData.description || ''),
         createdBy: 0,
-        concReferedBy: toNumber(formData.referredBy || 0)
+        concReferedBy: toNumber(formData.referredBy || 0),
+        proConcessionAmount: proConcessionAmount,
+        proConcessionReason: proConcessionReason,
+        proConcessionGivenBy: proConcessionGivenBy
       };
       
       concessions.push(concession);
@@ -983,6 +1080,8 @@ export const mapCollegeApplicationSaleCompleteToPayload = (formData, paymentData
   };
 
   console.log('✅ College Application Sale Complete Payload Created:');
+  console.log('  - siblings in payload:', payload.siblings);
+  console.log('  - siblings count in payload:', payload.siblings?.length || 0);
   console.log('  - studAdmsNo:', payload.studAdmsNo);
   console.log('  - firstName:', payload.firstName);
   console.log('  - lastName:', payload.lastName);
@@ -1011,6 +1110,18 @@ export const submitCollegeApplicationSaleComplete = async (payload) => {
     const fullUrl = `${BASE_URL}${endpoint}`;
     console.log('🌐 Submitting to:', fullUrl);
     console.log('📦 Payload size:', JSON.stringify(payload).length, 'bytes');
+    console.log('🔍 ===== FINAL PAYLOAD BEFORE SUBMISSION =====');
+    console.log('  - payload.siblings:', payload.siblings);
+    console.log('  - payload.siblings type:', typeof payload.siblings);
+    console.log('  - payload.siblings is array?', Array.isArray(payload.siblings));
+    console.log('  - payload.siblings length:', payload.siblings?.length || 0);
+    if (payload.siblings && payload.siblings.length > 0) {
+      console.log('  - First sibling in payload:', payload.siblings[0]);
+      console.log('  - All siblings:', JSON.stringify(payload.siblings, null, 2));
+    }
+    console.log('  - payload.concessions:', payload.concessions);
+    console.log('  - payload.concessions length:', payload.concessions?.length || 0);
+    console.log('====================================================');
     
     const response = await apiClient.post(endpoint, payload);
     console.log('✅ Response received:', response.status, response.statusText);
@@ -1078,7 +1189,6 @@ export const mapCollegeApplicationSaleUpdateToPayload = (formData, paymentData, 
     schoolName: toString(sibling.schoolName),
     classId: toNumber(sibling.classId),
     relationTypeId: toNumber(sibling.relationTypeId),
-    genderId: toNumber(sibling.genderId) || 0,
     createdBy: 0
   }));
 
@@ -1139,6 +1249,18 @@ export const mapCollegeApplicationSaleUpdateToPayload = (formData, paymentData, 
       referredByIdFinal: referredById
     });
     
+    // Get pro concession fields if "Concession Written on Application" is checked
+    const proConcessionAmount = formData.concessionWrittenOnApplication && formData.concessionAmount 
+      ? toNumber(formData.concessionAmount) 
+      : 0;
+    const proConcessionReason = formData.concessionWrittenOnApplication && formData.reason 
+      ? toString(formData.reason) 
+      : "";
+    // Get employee ID from concessionReferredBy (handle "name - id" format or direct ID)
+    const proConcessionGivenBy = formData.concessionWrittenOnApplication && formData.concessionReferredBy 
+      ? toNumber(formData.concessionReferredBy) 
+      : 0;
+    
     concessions.push({
       concessionTypeId: toNumber(formData.firstYearConcessionTypeId),
       concessionAmount: toNumber(formData.firstYearConcession),
@@ -1147,7 +1269,10 @@ export const mapCollegeApplicationSaleUpdateToPayload = (formData, paymentData, 
       reasonId: reasonId,
       comments: toString(formData.description || ''),
       createdBy: 0,
-      concReferedBy: referredById
+      concReferedBy: referredById,
+      proConcessionAmount: proConcessionAmount,
+      proConcessionReason: proConcessionReason,
+      proConcessionGivenBy: proConcessionGivenBy
     });
   }
 
@@ -1173,6 +1298,18 @@ export const mapCollegeApplicationSaleUpdateToPayload = (formData, paymentData, 
       referredByIdFinal: referredById
     });
     
+    // Get pro concession fields if "Concession Written on Application" is checked
+    const proConcessionAmount = formData.concessionWrittenOnApplication && formData.concessionAmount 
+      ? toNumber(formData.concessionAmount) 
+      : 0;
+    const proConcessionReason = formData.concessionWrittenOnApplication && formData.reason 
+      ? toString(formData.reason) 
+      : "";
+    // Get employee ID from concessionReferredBy (handle "name - id" format or direct ID)
+    const proConcessionGivenBy = formData.concessionWrittenOnApplication && formData.concessionReferredBy 
+      ? toNumber(formData.concessionReferredBy) 
+      : 0;
+    
     concessions.push({
       concessionTypeId: toNumber(formData.secondYearConcessionTypeId),
       concessionAmount: toNumber(formData.secondYearConcession),
@@ -1181,7 +1318,10 @@ export const mapCollegeApplicationSaleUpdateToPayload = (formData, paymentData, 
       reasonId: reasonId,
       comments: toString(formData.description || ''),
       createdBy: 0,
-      concReferedBy: referredById
+      concReferedBy: referredById,
+      proConcessionAmount: proConcessionAmount,
+      proConcessionReason: proConcessionReason,
+      proConcessionGivenBy: proConcessionGivenBy
     });
   }
 

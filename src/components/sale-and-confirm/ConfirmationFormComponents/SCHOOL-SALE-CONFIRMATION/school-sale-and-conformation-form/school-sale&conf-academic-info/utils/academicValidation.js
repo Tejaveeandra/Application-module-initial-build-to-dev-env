@@ -33,11 +33,7 @@ export function validateAcademicInfo(formData) {
     errors.orientationFee = "Orientation Fee is required";
   }
 
-  // Score Marks is required
-  const scoreMarks = safeTrim(formData.scoreMarks);
-  if (!scoreMarks) {
-    errors.scoreMarks = "Score Marks is required";
-  }
+  // Score Marks validation removed (optional field)
 
   // Food Type is required
   const foodType = safeTrim(formData.foodType);

@@ -177,7 +177,7 @@ letter-spacing: -0.072px;
 .filter_panel__student_category_grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px 40px;
+  gap: 10px 31px;
   margin-top: 10px;
 }
  

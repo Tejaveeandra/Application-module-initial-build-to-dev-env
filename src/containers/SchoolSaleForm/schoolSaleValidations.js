@@ -6,7 +6,7 @@ const onlyLettersSingleSpace = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
 const emailRegex =
   /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[A-Za-z]{2,}$/;
  
-const aaparRegex = /^(?![01])[0-9]{12}$/;
+const aaparRegex = /^(?!0)[0-9]{12}$/;
 const aadharRegex = /^[2-9]{1}[0-9]{11}$/;
  
 const doorNoRegex = /^[A-Za-z0-9\-\/#& ]+$/;
@@ -59,7 +59,7 @@ const schoolSaleValidationSchema = (maxConcessionLimit) =>
       .nullable()
       .test(
         "aaparCheck",
-        "Aapar must be 12 digits and cannot start with 0 or 1",
+        "Aapar must be 12 digits and cannot start with 0",
         (val) => !val || aaparRegex.test(val)
       )
       .required("Aapar number is required"),
@@ -83,7 +83,15 @@ const schoolSaleValidationSchema = (maxConcessionLimit) =>
       }),
  
     admissionType: Yup.string().required("Admission type is required"),
- 
+
+    proReceiptNo: Yup.string()
+      .nullable()
+      .when("admissionType", {
+        is: (val) => val === "With pro" || val === "With Pro" || val === "WITH PRO",
+        then: (schema) => schema.required("PRO Receipt No is required when admission type is 'With pro'"),
+        otherwise: (schema) => schema.nullable(),
+      }),
+
     // ===================================================
     // PARENT INFORMATION
     // ===================================================

@@ -3265,6 +3265,19 @@ const CollegeSalePage = () => {
   const { overviewData: fastSaleData, loading: fastSaleLoading } = useCollegeOverviewData(
     isFastSold && applicationNo ? applicationNo : null
   );
+  
+  // Debug: Log fast sale data when it's loaded
+  useEffect(() => {
+    if (isFastSold && fastSaleData && !fastSaleLoading) {
+      console.log("🔍 ===== FAST SALE DATA LOADED =====");
+      console.log("Application Status:", applicationData?.status);
+      console.log("isFastSold:", isFastSold);
+      console.log("fastSaleData:", fastSaleData);
+      console.log("fastSaleData keys:", Object.keys(fastSaleData || {}));
+      console.log("Full fastSaleData structure:", JSON.stringify(fastSaleData, null, 2));
+      console.log("=====================================");
+    }
+  }, [isFastSold, fastSaleData, fastSaleLoading, applicationData?.status]);
  
   // Use fast sale data if available, otherwise use overviewData from navigation state
   const dataToPopulate = isFastSold && fastSaleData ? fastSaleData : overviewData;
@@ -3280,7 +3293,7 @@ const CollegeSalePage = () => {
  
   // State to store data from ApplicationSaleDetails
   const [applicationDetailsData, setApplicationDetailsData] = useState(null);
- 
+
   // Ref to store formik instance for stable callback
   const formikRef = useRef(null);
 
@@ -4608,6 +4621,7 @@ const CollegeSalePage = () => {
               onDataLoaded={handleDataLoaded}
               applicationNo={applicationData?.applicationNo}
               onBack={handleBackClick}
+              type="college"
             />
 
           <div className={styles.clgAppSaleFormMiddleSection}>
@@ -4661,8 +4675,35 @@ const CollegeSalePage = () => {
                      
                       if (Object.keys(validationErrors).length === 0) {
                         // Store all form values (make a deep copy to ensure latest state)
-                        const values = JSON.parse(JSON.stringify(formik.values));
-                       
+                        // IMPORTANT: Get the latest formik.values directly to ensure siblings are included
+                        const currentFormikValues = formik.values;
+                        
+                        // CRITICAL: Get siblings directly from formik.values to ensure we have the latest
+                        const siblingsFromFormik = Array.isArray(currentFormikValues.siblings) 
+                          ? currentFormikValues.siblings 
+                          : [];
+                        
+                        console.log('🔍 ===== CAPTURING FORM VALUES (Before Deep Copy) =====');
+                        console.log('  - formik.values.siblings (direct access):', siblingsFromFormik);
+                        console.log('  - siblings length:', siblingsFromFormik.length);
+                        if (siblingsFromFormik.length > 0) {
+                          console.log('  - First sibling:', siblingsFromFormik[0]);
+                          console.log('  - All siblings:', JSON.stringify(siblingsFromFormik, null, 2));
+                        }
+                        console.log('====================================================');
+                        
+                        const values = JSON.parse(JSON.stringify(currentFormikValues));
+                        
+                        // CRITICAL: Explicitly set siblings from formik.values to ensure they're included
+                        // This is a safeguard in case JSON.parse/stringify loses the array
+                        if (siblingsFromFormik.length > 0) {
+                          values.siblings = JSON.parse(JSON.stringify(siblingsFromFormik));
+                          console.log('✅ Explicitly set siblings in values:', values.siblings);
+                        } else if (!values.siblings || !Array.isArray(values.siblings) || values.siblings.length === 0) {
+                          console.warn('⚠️ Siblings array is empty or missing in formik.values');
+                          values.siblings = [];
+                        }
+                        
                         // Log concession data before passing to PaymentPopup
                         console.log('📋 ===== COLLEGE SALE FORM VALUES (Before PaymentPopup) =====');
                         console.log('Concession Data:', {
@@ -4676,7 +4717,7 @@ const CollegeSalePage = () => {
                           description: values.description,
                         });
                         console.log('============================================================');
-                       
+                        
                         // Separate academic/orientation data (collegeAcademicFormData)
                         // Include both labels (for display) and IDs (for backend)
                         const academicData = {
@@ -4698,6 +4739,21 @@ const CollegeSalePage = () => {
                         };
                        
                         // Store all form data for college application sale (includes all concession fields)
+                        console.log('🔍 ===== SETTING FORM VALUES (Proceed to Sale) =====');
+                        console.log('  - formik.values.siblings (direct):', currentFormikValues.siblings);
+                        console.log('  - values.siblings (after deep copy):', values.siblings);
+                        console.log('  - values.siblings type:', typeof values.siblings);
+                        console.log('  - values.siblings is array?', Array.isArray(values.siblings));
+                        console.log('  - values.siblings length:', values.siblings?.length || 0);
+                        if (values.siblings && values.siblings.length > 0) {
+                          console.log('  - First sibling:', values.siblings[0]);
+                          console.log('  - All siblings:', JSON.stringify(values.siblings, null, 2));
+                        } else {
+                          console.warn('⚠️ WARNING: Siblings array is empty!');
+                          console.log('  - Checking formik.values directly:', currentFormikValues.siblings);
+                        }
+                        console.log('  - Full values object keys:', Object.keys(values));
+                        console.log('====================================================');
                         setFormValues(values);
                         setAcademicFormValues(academicData);
                        
@@ -4900,21 +4956,102 @@ const CollegeSalePage = () => {
     </Formik>
 
     {/* Payment Popup */}
-    {showPaymentPopup && (
-      <PaymentPopup
-        onClose={() => setShowPaymentPopup(false)}
-        title="Complete Application Sale & Confirmation"
-        formData={formValues || {}}
-        siblings={formValues?.siblings || []}
-        detailsObject={applicationData}
-        applicationDetailsData={applicationDetailsData}
-        type="college"
-        collegeFormData={formValues}
-        collegeAcademicFormData={academicFormValues}
-        saleType="regular"
-        onSuccess={handleSubmissionSuccess}
-      />
-    )}
+    {showPaymentPopup && (() => {
+      // Merge fast sale payment amount into applicationDetailsData if available
+      let mergedApplicationDetailsData = applicationDetailsData;
+      
+      if (isFastSold && fastSaleData && applicationDetailsData) {
+        console.log("🔍 ===== FAST SALE PAYMENT AMOUNT DETECTION =====");
+        console.log("isFastSold:", isFastSold);
+        console.log("fastSaleData:", fastSaleData);
+        console.log("fastSaleData keys:", fastSaleData ? Object.keys(fastSaleData) : "null");
+        
+        // Log the entire fastSaleData structure to understand its format
+        console.log("📦 Full fastSaleData structure:", JSON.stringify(fastSaleData, null, 2));
+        
+        // Check multiple possible paths for payment amount in fastSaleData
+        // The payment amount could be in various nested structures
+        const paymentAmount = 
+          // Direct paths
+          fastSaleData?.paymentDetails?.amount || 
+          fastSaleData?.payment?.amount ||
+          fastSaleData?.paymentAmount ||
+          fastSaleData?.amount ||
+          // Nested in data object
+          fastSaleData?.data?.paymentDetails?.amount ||
+          fastSaleData?.data?.payment?.amount ||
+          fastSaleData?.data?.amount ||
+          // Check if paymentDetails is an array
+          (Array.isArray(fastSaleData?.paymentDetails) && fastSaleData.paymentDetails[0]?.amount) ||
+          (Array.isArray(fastSaleData?.data?.paymentDetails) && fastSaleData.data.paymentDetails[0]?.amount) ||
+          // Check paymentInfo or payment_info
+          fastSaleData?.paymentInfo?.amount ||
+          fastSaleData?.payment_info?.amount ||
+          fastSaleData?.data?.paymentInfo?.amount ||
+          fastSaleData?.data?.payment_info?.amount ||
+          null;
+        
+        console.log("💰 Payment Amount Search Result:", paymentAmount);
+        
+        if (paymentAmount) {
+          console.log("✅ Fast Sale - Found previously submitted payment amount:", paymentAmount);
+          console.log("💰 Fast Sale Data Structure Check:", {
+            hasPaymentDetails: !!fastSaleData?.paymentDetails,
+            hasPayment: !!fastSaleData?.payment,
+            hasPaymentAmount: !!fastSaleData?.paymentAmount,
+            hasAmount: !!fastSaleData?.amount,
+            hasDataPaymentDetails: !!fastSaleData?.data?.paymentDetails,
+            hasPaymentInfo: !!fastSaleData?.paymentInfo,
+            paymentAmount: paymentAmount
+          });
+          console.log("💰 Merging payment amount into applicationDetailsData for auto-population");
+          mergedApplicationDetailsData = {
+            ...applicationDetailsData,
+            amount: paymentAmount.toString(), // Override amount with previously submitted payment
+            previouslySubmittedAmount: paymentAmount.toString() // Also store as separate field for reference
+          };
+        } else {
+          console.log("⚠️ Fast Sale - No payment amount found in fastSaleData");
+          console.log("   Fast Sale Data Keys:", fastSaleData ? Object.keys(fastSaleData) : "fastSaleData is null");
+          console.log("   Checking if payment was already included in applicationDetailsData.amount:", applicationDetailsData?.amount);
+          
+          // If payment amount is not found but we have an amount in applicationDetailsData,
+          // it might already be the total payment amount from fast sale
+          // In this case, we should use it as the previously submitted amount
+          if (applicationDetailsData?.amount && parseFloat(applicationDetailsData.amount) > 0) {
+            const existingAmount = parseFloat(applicationDetailsData.amount);
+            const appFee = parseFloat(applicationDetailsData.appFee || applicationDetailsData.applicationFee) || 0;
+            
+            // If the amount is significantly larger than appFee, it might be the total payment
+            // Otherwise, it's just the amount field (not the total payment)
+            if (existingAmount > appFee) {
+              console.log("💰 Using existing amount as previously submitted payment:", existingAmount);
+              mergedApplicationDetailsData = {
+                ...applicationDetailsData,
+                previouslySubmittedAmount: existingAmount.toString()
+              };
+            }
+          }
+        }
+        console.log("================================================");
+      }
+      
+      return (
+        <PaymentPopup
+          onClose={() => setShowPaymentPopup(false)}
+          title="Complete Application Sale"
+          formData={formValues || {}}
+          siblings={formValues?.siblings || []}
+          detailsObject={applicationData}
+          applicationDetailsData={mergedApplicationDetailsData}
+          type="college"
+          collegeFormData={formValues}
+          collegeAcademicFormData={academicFormValues}
+          saleType="regular"
+          onSuccess={handleSubmissionSuccess}
+        />
+      );
+    })()}
     </>
     ) : (
       <SuccessPage

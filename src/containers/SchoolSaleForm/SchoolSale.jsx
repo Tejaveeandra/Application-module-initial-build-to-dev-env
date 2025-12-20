@@ -1465,6 +1465,7 @@ const SchoolSale = () => {
             saleName={"Sale"}
             applicationNo={applicationData?.applicationNo}
             onBack={handleBackClick}
+            type="school"
             onDataLoaded={(data) => {
               console.log("🏫 SchoolSale - ApplicationSaleDetails data loaded:", data);
               setApplicationDetailsData(data);
@@ -1637,7 +1638,7 @@ const SchoolSale = () => {
       {showPaymentPopup && (
         <PaymentPopup
           onClose={handleClosePayment}
-          title="Complete Application Sale & Confirmation"
+          title="Complete Application Sale"
           formData={formValues}
           schoolFormData={formValues}
           siblings={[]}

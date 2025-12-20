@@ -10,23 +10,27 @@ export const academicFields = [
     inputRule:"hallticket",
     maxLength:"12",
     placeholder: "Enter Hall Ticket Number",
+    required: true,
   },
  
   {
     name: "schoolState",
     label: "School State",
     options: ["State-1", "State-2"],
+    required: true,
   },
   {
     name: "schoolDistrict",
     label: "School District",
     options: ["District-1", "District-2"],
+    required: true,
   },
-  { name: "schoolType", label: "School Type", options: ["Type-1", "Type-2"] },
+  { name: "schoolType", label: "School Type", options: ["Type-1", "Type-2"] ,required: true},
   {
     name: "schoolName",
     label: "School Name",
     options: ["School-1", "School-2"],
+    required: true,
   },
  
   {
@@ -36,6 +40,7 @@ export const academicFields = [
     inputRule:"hallticket",
         maxLength:"12",
     placeholder: "Enter 10th Hall Ticket No",
+    required: true,
   },
   {
     name: "interFirstYearHallTicketNo",
@@ -44,6 +49,7 @@ export const academicFields = [
     inputRule:"hallticket",
         maxLength:"12",
     placeholder: "Enter Inter 1st Year Hall Ticket No",
+    required: true,
   },
  
   {
@@ -53,20 +59,23 @@ export const academicFields = [
     inputRule:"hallticket",
         maxLength:"12",
     placeholder: "Enter Inter Hall Ticket No",
+    required: true,
   },
  
-  { name: "clgState", label: "College State", options: ["State-1", "State-2"] },
+  { name: "clgState", label: "College State", options: ["State-1", "State-2"] ,required: true},
   {
     name: "clgDistrict",
     label: "College District",
     options: ["District-1", "District-2"],
+    required: true,
   },
-  { name: "clgType", label: "College Type", options: ["Type-1", "Type-2"] },
+  { name: "clgType", label: "College Type", options: ["Type-1", "Type-2"] ,required: true},
  
   {
     name: "collegeName",
     label: "College Name",
     options: ["College-1", "College-2"],
+    required: true,
   },
  
   { name: "scoreAppNo", label: "Score App No", type: "text",inputRule:"digitsOnly",maxLength:"8",placeholder:"Enter Score App Number", disabled: false},

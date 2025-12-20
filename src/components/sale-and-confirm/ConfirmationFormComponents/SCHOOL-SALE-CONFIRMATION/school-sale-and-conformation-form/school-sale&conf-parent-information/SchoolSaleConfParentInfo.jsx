@@ -84,6 +84,7 @@ const SchoolSaleConfParentInfo = ({ formData, onChange, errors = {} }) => {
             value={formData.fatherPhone}
             onChange={handlePhoneChange}
             type="tel"
+
           />
           <svg
             className={styles.inputIcon}
@@ -137,22 +138,34 @@ const SchoolSaleConfParentInfo = ({ formData, onChange, errors = {} }) => {
 
       {/* Father Row 2 */}
       <div className={styles.formGrid}>
-        <Dropdown
-          dropdownname="Sector"
-          name="fatherSector"
-          results={state.sectorsLoading ? [] : state.sectorOptions}
-          value={state.getSectorDisplay(formData.fatherSector)}
-          onChange={state.handleSectorChangeWithReset("fatherSector")}
-          disabled={state.sectorsLoading}
-        />
-        <Dropdown
-          dropdownname="Occupation"
-          name="fatherOccupation"
-          results={state.occupationsLoading ? [] : state.fatherOccupationOptions}
-          value={state.getOccupationDisplay(formData.fatherOccupation)}
-          onChange={state.handleOccupationChange("fatherOccupation")}
-          disabled={state.occupationsLoading}
-        />
+        <div>
+          <Dropdown
+            dropdownname="Sector"
+            name="fatherSector"
+            results={state.sectorsLoading ? [] : state.sectorOptions}
+            value={state.getSectorDisplay(formData.fatherSector)}
+            onChange={state.handleSectorChangeWithReset("fatherSector")}
+            disabled={state.sectorsLoading}
+            required={true}
+          />
+          {errors.fatherSector && (
+            <span className={styles.errorMessage}>{errors.fatherSector}</span>
+          )}
+        </div>
+        <div>
+          <Dropdown
+            dropdownname="Occupation"
+            name="fatherOccupation"
+            results={state.occupationsLoading ? [] : state.fatherOccupationOptions}
+            value={state.getOccupationDisplay(formData.fatherOccupation)}
+            onChange={state.handleOccupationChange("fatherOccupation")}
+            disabled={state.occupationsLoading}
+            required={true}
+          />
+          {errors.fatherOccupation && (
+            <span className={styles.errorMessage}>{errors.fatherOccupation}</span>
+          )}
+        </div>
         {state.showFatherOtherOccupation && (
           <Inputbox
             label="Other Occupation Name"
@@ -215,6 +228,7 @@ const SchoolSaleConfParentInfo = ({ formData, onChange, errors = {} }) => {
             value={formData.motherEmail}
             onChange={onChange}
             type="email"
+            required={true}
           />
           <svg
             className={styles.inputIcon}
@@ -240,22 +254,34 @@ const SchoolSaleConfParentInfo = ({ formData, onChange, errors = {} }) => {
 
       {/* Mother Row 2 */}
       <div className={styles.formGrid}>
-        <Dropdown
-          dropdownname="Sector"
-          name="motherSector"
-          results={state.sectorsLoading ? [] : state.sectorOptions}
-          value={state.getSectorDisplay(formData.motherSector)}
-          onChange={state.handleSectorChangeWithReset("motherSector")}
-          disabled={state.sectorsLoading}
-        />
-        <Dropdown
-          dropdownname="Occupation"
-          name="motherOccupation"
-          results={state.occupationsLoading ? [] : state.motherOccupationOptions}
-          value={state.getOccupationDisplay(formData.motherOccupation)}
-          onChange={state.handleOccupationChange("motherOccupation")}
-          disabled={state.occupationsLoading}
-        />
+        <div>
+          <Dropdown
+            dropdownname="Sector"
+            name="motherSector"
+            results={state.sectorsLoading ? [] : state.sectorOptions}
+            value={state.getSectorDisplay(formData.motherSector)}
+            onChange={state.handleSectorChangeWithReset("motherSector")}
+            disabled={state.sectorsLoading}
+            required={true}
+          />
+          {errors.motherSector && (
+            <span className={styles.errorMessage}>{errors.motherSector}</span>
+          )}
+        </div>
+        <div>
+          <Dropdown
+            dropdownname="Occupation"
+            name="motherOccupation"
+            results={state.occupationsLoading ? [] : state.motherOccupationOptions}
+            value={state.getOccupationDisplay(formData.motherOccupation)}
+            onChange={state.handleOccupationChange("motherOccupation")}
+            disabled={state.occupationsLoading}
+            required={true}
+          />
+          {errors.motherOccupation && (
+            <span className={styles.errorMessage}>{errors.motherOccupation}</span>
+          )}
+        </div>
         {state.showMotherOtherOccupation && (
           <Inputbox
             label="Other Occupation Name"

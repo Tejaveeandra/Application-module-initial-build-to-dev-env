@@ -61,11 +61,26 @@ const PersonalInformationClgFastSale = () => {
           }
         }
       });
-      console.log("📋 Admission Type Name to ID Map:", Array.from(map.entries()));
-      console.log("📋 Admission Data from API:", admissionData);
     }
     return map;
   }, [admissionData]);
+
+  // Create employee name-to-ID map
+  const employeeNameToId = useMemo(() => {
+    const map = new Map();
+    if (Array.isArray(employeesData)) {
+      employeesData.forEach((emp) => {
+        const name = toTitleCase(emp.name || emp.employeeName || emp.employee_name || '');
+        const id = emp.id || emp.employeeId || emp.employee_id;
+        if (name && id !== undefined && id !== null) {
+          map.set(name, id);
+          // Also store "name - id" format for easy lookup
+          map.set(`${name} - ${id}`, id);
+        }
+      });
+    }
+    return map;
+  }, [employeesData]);
 
   // ============ BUILD FIELD MAP ============ //
   const fieldMap = useMemo(() => {
@@ -77,7 +92,12 @@ const PersonalInformationClgFastSale = () => {
       }
 
       if (f.name === "employeeId") {
-        field.options = Array.isArray(employeesData) ? employeesData.map((emp) => toTitleCase(emp.name)) : [];
+        // Format options as "name - id"
+        field.options = Array.isArray(employeesData) ? employeesData.map((emp) => {
+          const name = toTitleCase(emp.name || emp.employeeName || emp.employee_name || '');
+          const id = emp.id || emp.employeeId || emp.employee_id || '';
+          return id ? `${name} - ${id}` : name;
+        }) : [];
       }
 
       if (f.name === "admissionType") {
@@ -100,7 +120,7 @@ const PersonalInformationClgFastSale = () => {
       acc[f.name] = field;
       return acc;
     }, {});
-  }, [quotaData, employeesData, admissionData]);
+  }, [quotaData, employeesData, admissionData, employeeNameToId]);
 
   // ============ STAFF LOGIC ============ //
   const isStaff =
@@ -126,13 +146,11 @@ const PersonalInformationClgFastSale = () => {
       ]);
       const genderId = genderMap.get(values.gender);
       if (genderId !== undefined && genderId !== null) {
-        console.log(`✅ Setting genderId: ${genderId} for gender: ${values.gender}`);
         setFieldValue("genderId", genderId);
       }
     } else {
       // Clear genderId if gender is cleared
       if (values.genderId) {
-        console.log(`🔄 Clearing genderId because gender is empty`);
         setFieldValue("genderId", null);
       }
     }
@@ -142,11 +160,9 @@ const PersonalInformationClgFastSale = () => {
   useEffect(() => {
     if (values.quotaAdmissionReferredBy && quotaNameToId.has(values.quotaAdmissionReferredBy)) {
       const id = quotaNameToId.get(values.quotaAdmissionReferredBy);
-      console.log(`✅ Setting quotaId: ${id} for quota: ${values.quotaAdmissionReferredBy}`);
       setFieldValue("quotaId", id);
     } else if (!values.quotaAdmissionReferredBy && values.quotaId) {
       // Clear quotaId if quota is cleared
-      console.log(`🔄 Clearing quotaId because quotaAdmissionReferredBy is empty`);
       setFieldValue("quotaId", null);
     }
   }, [values.quotaAdmissionReferredBy, quotaNameToId, setFieldValue]);
@@ -171,16 +187,10 @@ const PersonalInformationClgFastSale = () => {
       }
       
       if (id !== undefined && id !== null) {
-        console.log(`✅ Setting appTypeId: ${id} for admissionType: ${values.admissionType}`);
         setFieldValue("appTypeId", id);
-      } else {
-        console.error(`❌ ERROR: Could not find appTypeId for admissionType: "${values.admissionType}"`);
-        console.error(`❌ Available admission types in map:`, Array.from(admissionTypeNameToId.keys()));
-        console.error(`❌ Admission Data from API:`, admissionData);
       }
     } else if (!values.admissionType && values.appTypeId) {
       // Clear appTypeId if admissionType is cleared
-      console.log(`🔄 Clearing appTypeId because admissionType is empty`);
       setFieldValue("appTypeId", null);
     }
   }, [values.admissionType, admissionTypeNameToId, admissionData, setFieldValue]);
@@ -190,7 +200,6 @@ const PersonalInformationClgFastSale = () => {
     // Sync quotaId
     if (values.quotaAdmissionReferredBy && (!values.quotaId || values.quotaId === 0) && quotaNameToId.has(values.quotaAdmissionReferredBy)) {
       const id = quotaNameToId.get(values.quotaAdmissionReferredBy);
-      console.log(`🔄 Syncing quotaId: ${id} for quotaAdmissionReferredBy: ${values.quotaAdmissionReferredBy}`);
       setFieldValue("quotaId", id);
     }
     
@@ -213,12 +222,7 @@ const PersonalInformationClgFastSale = () => {
       }
       
       if (id !== undefined && id !== null) {
-        console.log(`🔄 Syncing appTypeId: ${id} for admissionType: ${values.admissionType}`);
         setFieldValue("appTypeId", id);
-      } else {
-        console.error(`❌ ERROR: Could not sync appTypeId for admissionType: "${values.admissionType}"`);
-        console.error(`❌ Available admission types:`, Array.from(admissionTypeNameToId.keys()));
-        console.error(`❌ Admission Data from API:`, admissionData);
       }
     }
   }, [values.quotaAdmissionReferredBy, values.quotaId, values.admissionType, values.appTypeId, quotaNameToId, admissionTypeNameToId, setFieldValue]);
@@ -256,17 +260,34 @@ const PersonalInformationClgFastSale = () => {
                     value: values[fname] ?? "",
                     onChange: (e) => {
                       const selectedValue = e.target.value;
-                      console.log(`🔄 Personal Field ${fname} changed to:`, selectedValue);
                       setFieldValue(fname, selectedValue);
                       
                       // Store IDs when dropdowns are selected
                       if (fname === "quotaAdmissionReferredBy") {
                         if (quotaNameToId.has(selectedValue)) {
                           const id = quotaNameToId.get(selectedValue);
-                          console.log(`✅ Storing quotaId: ${id} for quota: ${selectedValue}`);
                           setFieldValue("quotaId", id);
+                        }
+                      } else if (fname === "employeeId") {
+                        // Extract ID from "name - id" format and store the full string
+                        if (selectedValue.includes(' - ')) {
+                          // Store the full "name - id" format for display
+                          setFieldValue("employeeId", selectedValue);
+                        } else if (employeeNameToId.has(selectedValue)) {
+                          // Lookup by name only (fallback) - convert to "name - id" format
+                          const employeeId = employeeNameToId.get(selectedValue);
+                          const employee = employeesData?.find(e => {
+                            const name = toTitleCase(e.name || e.employeeName || e.employee_name || '');
+                            return name === selectedValue;
+                          });
+                          if (employee && employeeId) {
+                            const formattedValue = `${selectedValue} - ${employeeId}`;
+                            setFieldValue("employeeId", formattedValue);
+                          } else {
+                            setFieldValue("employeeId", selectedValue);
+                          }
                         } else {
-                          console.warn(`⚠️ quotaNameToId map does not have key: "${selectedValue}"`);
+                          setFieldValue("employeeId", selectedValue);
                         }
                       } else if (fname === "admissionType") {
                         // Try exact match first
@@ -286,13 +307,7 @@ const PersonalInformationClgFastSale = () => {
                         }
                         
                         if (id !== undefined && id !== null) {
-                          console.log(`✅ Storing appTypeId: ${id} for admissionType: ${selectedValue}`);
                           setFieldValue("appTypeId", id);
-                        } else {
-                          console.error(`❌ ERROR: admissionTypeNameToId map does not have key: "${selectedValue}"`);
-                          console.error(`❌ Available keys:`, Array.from(admissionTypeNameToId.keys()));
-                          console.error(`❌ Admission Data from API:`, admissionData);
-                          console.error(`❌ Selected value type:`, typeof selectedValue);
                         }
                       }
                     },

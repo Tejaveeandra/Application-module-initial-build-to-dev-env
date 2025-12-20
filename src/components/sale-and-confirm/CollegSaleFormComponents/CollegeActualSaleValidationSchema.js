@@ -3,7 +3,7 @@ import * as Yup from "yup";
 // ---------------------- REGEX ---------------------- //
 const onlyLettersSingleSpace = /^[A-Za-z]+(?: [A-Za-z]+)*$/;
 const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[A-Za-z]{2,}$/;
-const aaparRegex = /^(?![01])[0-9]{12}$/;
+const aaparRegex = /^(?!0)[0-9]{12}$/;
 const aadharRegex = /^[2-9]{1}[0-9]{11}$/;
 const doorNoRegex = /^[A-Za-z0-9\-\/#& ]+$/;
 const areaRegex = /^[A-Za-z0-9 ,]+$/;
@@ -55,7 +55,7 @@ const clgActualSaleValidationSchema = () =>
       .required("Aapar number is required")
       .test(
         "aaparCheck",
-        "Aapar must be 12 digits and cannot start with 0 or 1",
+        "Aapar must be 12 digits and cannot start with 0",
         (val) => !val || aaparRegex.test(val)
       ),
  
@@ -78,7 +78,23 @@ const clgActualSaleValidationSchema = () =>
       }),
  
     admissionType: Yup.string().required("Admission type is required"),
- 
+
+    foodType: Yup.string()
+      .nullable()
+      .required("Food Type is required"),
+
+    bloodGroup: Yup.string()
+      .nullable()
+      .required("Blood Group is required"),
+
+    caste: Yup.string()
+      .nullable()
+      .required("Caste is required"),
+
+    religion: Yup.string()
+      .nullable()
+      .required("Religion is required"),
+
     // ===================================================
     // PARENT INFORMATION
     // ===================================================
@@ -99,7 +115,59 @@ const clgActualSaleValidationSchema = () =>
     motherMobile: Yup.string()
       .required("Mobile number is required")
       .matches(/^[6-9]\d{9}$/, "Invalid mobile number"),
- 
+
+    fatherEmail: Yup.string()
+      .trim()
+      .required("Father email is required")
+      .matches(emailRegex, "Please enter a valid email address"),
+
+    motherEmail: Yup.string()
+      .trim()
+      .nullable()
+      .test(
+        "email-format",
+        "Please enter a valid email address",
+        function(value) {
+          // If empty/null/undefined, it's valid (optional field)
+          if (!value || (typeof value === 'string' && value.trim() === "")) {
+            return true;
+          }
+          // If has value, validate email format
+          const trimmedValue = typeof value === 'string' ? value.trim() : String(value);
+          return emailRegex.test(trimmedValue);
+        }
+      ),
+
+    fatherSector: Yup.string()
+      .nullable()
+      .required("Father sector is required"),
+
+    fatherOccupation: Yup.string()
+      .nullable()
+      .required("Father occupation is required"),
+
+    motherSector: Yup.string()
+      .nullable()
+      .required("Mother sector is required"),
+
+    motherOccupation: Yup.string()
+      .nullable()
+      .required("Mother occupation is required"),
+
+    fatherOther: Yup.string()
+      .nullable()
+      .when(["fatherSector", "fatherOccupation"], {
+        is: (sector, occupation) => sector === "Others" && occupation === "Others",
+        then: (schema) => schema.required("Other field is required when sector and occupation are Others"),
+      }),
+
+    motherOther: Yup.string()
+      .nullable()
+      .when(["motherSector", "motherOccupation"], {
+        is: (sector, occupation) => sector === "Others" && occupation === "Others",
+        then: (schema) => schema.required("Other field is required when sector and occupation are Others"),
+      }),
+
     // ===================================================
     // ORIENTATION INFORMATION
     // ===================================================
@@ -155,37 +223,24 @@ const clgActualSaleValidationSchema = () =>
           // This ensures we validate the actual current value, not a stale value
           const first = parseFormattedNumber(value);
           const fee = parseFormattedNumber(orientationFee);
- 
-          // Debug logging
-          console.log('🔍 1st Year Concession Validation:', {
-            value: value,
-            parsedFirst: first,
-            orientationFee: orientationFee,
-            parsedFee: fee,
-            willValidate: fee > 0 && value && first > 0
-          });
- 
+
           // Skip until fee is available
           if (!fee || fee <= 0) {
-            console.log('⚠️ Skipping validation: fee not available');
             return true;
           }
- 
+
           // Skip if value is empty/null
           if (!value || first === 0) {
-            console.log('⚠️ Skipping validation: value is empty or zero');
             return true;
           }
- 
+
           // Check if 1st year concession individually exceeds course fee
           if (first > fee) {
-            console.log('❌ Validation failed: first > fee', { first, fee });
             return this.createError({
               message: `1st Year Concession (${first}) cannot exceed Course Fee (${fee})`,
             });
           }
          
-          console.log('✅ Validation passed: first <= fee', { first, fee });
           return true;
         }
       ),
@@ -341,14 +396,18 @@ const clgActualSaleValidationSchema = () =>
       then: (s) => s.required("College Name is required"),
       otherwise: (s) => s.nullable(),
     }),
- 
+
     // LONG_TERM/SHORT_TERM fields
     interHallTicketNo: Yup.string().when("joiningClass", {
       is: (val) => val === "LONG_TERM" || val === "SHORT_TERM",
       then: (s) => s.required("Inter Hall Ticket No is required"),
       otherwise: (s) => s.nullable(),
     }),
- 
+
+    // Optional academic fields
+    scoreAppNo: Yup.string().nullable(),
+    scoreMarks: Yup.string().nullable(),
+
     // ===================================================
     // SIBLINGS
     // ===================================================
@@ -362,7 +421,6 @@ const clgActualSaleValidationSchema = () =>
         relationType: Yup.string().required("Relation type is required"),
         selectClass: Yup.string().required("Class is required"),
         schoolName: Yup.string().required("School name is required"),
-        gender: Yup.string().required("Gender is required"),
       })
     ),
   });
@@ -395,7 +453,7 @@ const clgFastSaleValidationSchema = () =>
       .required("Aapar number is required")
       .test(
         "aaparCheck",
-        "Aapar must be 12 digits and cannot start with 0 or 1",
+        "Aapar must be 12 digits and cannot start with 0",
         (val) => !val || aaparRegex.test(val)
       ),
  

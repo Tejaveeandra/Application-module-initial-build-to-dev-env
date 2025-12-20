@@ -14,7 +14,7 @@ const patterns = {
 
   // email: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[A-Za-z]{2,}$/,
   email: /^$|^[A-Za-z0-9][A-Za-z0-9._%+-]*(@[A-Za-z0-9]*)?(\.[A-Za-z0-9]*)*$/,
-  aapar: /^(?![01])[0-9]{12}$/, // 12 digits, first digit not 0 or 1
+  aapar: /^(?!0)[0-9]{12}$/, // 12 digits, first digit not 0 (allows 1)
   aadhaar: /^$|^[2-9][0-9]{0,11}$/, // first digit 2-9
 
   doorNo: /^$|^[A-Za-z0-9\/\-\$#\.]+$/, // door formats

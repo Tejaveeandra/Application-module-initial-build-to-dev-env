@@ -39,7 +39,7 @@ const collegeNameLabel = (c) => c?.name ?? "";
 // Academic Component
 // -----------------------
 const AcademicInformation = ({ joiningClass }) => {
-  const { values, setFieldValue } = useFormikContext();
+  const { values, setFieldValue, errors, touched, submitCount, setFieldError, setTouched, validateField } = useFormikContext();
   const [localValues, setLocalValues] = useState({});
 
   const [selectedStateId, setSelectedStateId] = useState(null);
@@ -67,25 +67,19 @@ const AcademicInformation = ({ joiningClass }) => {
   // -----------------------
   const { data: stateRaw = [] } = useGetState();
   const { data: districtRaw = [] } = useGetDistrictByState(selectedStateId);
-  console.log("Districts :",districtRaw);
   const { data: schoolTypesRaw = [] } = useGetSchoolType(isSchoolFlow);
-  console.log("School Types: ", schoolTypesRaw);
   const { data: schoolNamesRaw = [] } = useGetSchoolNames(
     selectedDistrictId,
     selectedSchoolType,
     isSchoolFlow
   );
- 
-  console.log("School Names: ", schoolNamesRaw);
- 
+
   const { data: clgTypesRaw = [] } = useGetAllClgTypes(isCollegeFlow);
-  console.log("College Types: ",clgTypesRaw);
   const { data: clgNamesRaw = [] } = useGetClgNames(
     selectedDistrictId,
     selectedClgType,
     isCollegeFlow
   );
-  console.log("College Names: ", clgNamesRaw);
   // -----------------------
   // Build Options
   // -----------------------
@@ -167,8 +161,35 @@ const AcademicInformation = ({ joiningClass }) => {
   };
 
   const handleFieldChange = (field, value) => {
-    setFieldValue(field, value);
+    // Mark field as touched first
+    setTouched({ ...touched, [field]: true });
+
+    // Clear error immediately when a valid value is selected
+    if (value && value.trim() !== "") {
+      setFieldError(field, undefined);
+    }
+
+    // Set the value without immediate validation to prevent error from re-appearing
+    setFieldValue(field, value, false); // false = don't validate immediately
     setLocalValues((prev) => ({ ...prev, [field]: value }));
+
+    // Force clear error again after setting value (in case validation ran)
+    if (value && value.trim() !== "") {
+      setTimeout(() => {
+        if (errors[field]) {
+          setFieldError(field, undefined);
+        }
+      }, 0);
+
+      setTimeout(() => {
+        validateField(field).then((validationError) => {
+          const currentError = errors[field];
+          if (currentError && value.trim() !== "") {
+            setFieldError(field, undefined);
+          }
+        });
+      }, 100);
+    }
 
     /** ================= STATE UPDATE ================= **/
     if (field === "schoolState" || field === "clgState") {
@@ -258,7 +279,6 @@ const AcademicInformation = ({ joiningClass }) => {
     if (stateIdValue && stateIdValue !== 0 && stateIdValue !== null && Number(stateIdValue) !== selectedStateId) {
       const numStateId = Number(stateIdValue);
       setSelectedStateId(numStateId);
-      console.log("🔄 AcademicInfo: Set selectedStateId from Formik to", numStateId, "to trigger districts API");
     }
   }, [values.schoolStateId, values.preCollegeStateId, selectedStateId]);
 
@@ -269,7 +289,6 @@ const AcademicInformation = ({ joiningClass }) => {
     if (districtIdValue && districtIdValue !== 0 && districtIdValue !== null && Number(districtIdValue) !== selectedDistrictId) {
       const numDistrictId = Number(districtIdValue);
       setSelectedDistrictId(numDistrictId);
-      console.log("🔄 AcademicInfo: Set selectedDistrictId from Formik to", numDistrictId, "to trigger school/college types API");
     }
   }, [values.schoolDistrictId, values.preCollegeDistrictId, selectedDistrictId]);
 
@@ -282,7 +301,6 @@ const AcademicInformation = ({ joiningClass }) => {
         const id = stateId(stateObj);
         if (id) {
           setFieldValue("schoolStateId", id);
-          console.log("🔄 AcademicInfo: Synced schoolStateId:", id, "for schoolState:", values.schoolState);
         }
       }
     }
@@ -294,7 +312,6 @@ const AcademicInformation = ({ joiningClass }) => {
         const id = districtId(districtObj);
         if (id) {
           setFieldValue("schoolDistrictId", id);
-          console.log("🔄 AcademicInfo: Synced schoolDistrictId:", id, "for schoolDistrict:", values.schoolDistrict);
         }
       }
     }
@@ -306,7 +323,6 @@ const AcademicInformation = ({ joiningClass }) => {
         const id = schoolTypeId(schoolTypeObj);
         if (id) {
           setFieldValue("schoolTypeId", id);
-          console.log("🔄 AcademicInfo: Synced schoolTypeId:", id, "for schoolType:", values.schoolType);
         }
       }
     }
@@ -318,7 +334,6 @@ const AcademicInformation = ({ joiningClass }) => {
         const id = stateId(stateObj);
         if (id) {
           setFieldValue("preCollegeStateId", id);
-          console.log("🔄 AcademicInfo: Synced preCollegeStateId:", id, "for clgState:", values.clgState);
         }
       }
     }
@@ -330,7 +345,6 @@ const AcademicInformation = ({ joiningClass }) => {
         const id = districtId(districtObj);
         if (id) {
           setFieldValue("preCollegeDistrictId", id);
-          console.log("🔄 AcademicInfo: Synced preCollegeDistrictId:", id, "for clgDistrict:", values.clgDistrict);
         }
       }
     }
@@ -342,7 +356,6 @@ const AcademicInformation = ({ joiningClass }) => {
         const id = collegeTypeId(clgTypeObj);
         if (id) {
           setFieldValue("preCollegeTypeId", id);
-          console.log("🔄 AcademicInfo: Synced preCollegeTypeId:", id, "for clgType:", values.clgType);
         }
       }
     }
@@ -372,16 +385,25 @@ const AcademicInformation = ({ joiningClass }) => {
       <div className={styles.clgAppSaleAcademicInfoBottom}>
         {layout.map((row, rowIndex) => (
           <div key={rowIndex} className={styles.clgAppSalerow}>
-            {row.map((fname, colIndex) => (
-              <div key={colIndex} className={styles.clgAppSaleFieldCell}>
-                {fname
-                  ? renderField(fname, fieldMap, {
-                      value: values[fname] ?? localValues[fname] ?? "",
-                      onChange: (e) => handleFieldChange(fname, e.target.value),
-                    })
-                  : null}
-              </div>
-            ))}
+            {row.map((fname, colIndex) => {
+              // Show error if field is touched OR form has been submitted (submitCount > 0)
+              const hasError = errors[fname];
+              const isTouched = touched[fname];
+              const shouldShowError = (isTouched || submitCount > 0) && hasError;
+              const fieldError = shouldShowError ? String(hasError) : null;
+              
+              return (
+                <div key={colIndex} className={styles.clgAppSaleFieldCell}>
+                  {fname
+                    ? renderField(fname, fieldMap, {
+                        value: values[fname] ?? localValues[fname] ?? "",
+                        onChange: (e) => handleFieldChange(fname, e.target.value),
+                        error: fieldError,
+                      })
+                    : null}
+                </div>
+              );
+            })}
           </div>
         ))}
       </div>

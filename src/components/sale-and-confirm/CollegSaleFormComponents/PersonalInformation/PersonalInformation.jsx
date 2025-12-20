@@ -23,7 +23,8 @@ import {
 } from "../../../../queries/saleApis/clgSaleApis";
 
 const PersonalInformation = () => {
-  const { values, setFieldValue, errors, touched } = useFormikContext();
+  const formik = useFormikContext();
+  const { values, setFieldValue, errors, touched, setFieldError, setTouched, validateField } = formik;
 
   // Fetch dropdown data
   const { data: quotaData } = useGetQuota();
@@ -116,6 +117,23 @@ const PersonalInformation = () => {
     return map;
   }, [bloodGroupData]);
 
+  // Create employee name-to-ID map
+  const employeeNameToId = useMemo(() => {
+    const map = new Map();
+    if (Array.isArray(employeesData)) {
+      employeesData.forEach((emp) => {
+        const name = toTitleCase(emp.name || emp.employeeName || emp.employee_name || '');
+        const id = emp.id || emp.employeeId || emp.employee_id;
+        if (name && id !== undefined && id !== null) {
+          map.set(name, id);
+          // Also store "name - id" format for easy lookup
+          map.set(`${name} - ${id}`, id);
+        }
+      });
+    }
+    return map;
+  }, [employeesData]);
+
   // Build field map with API results - memoized to prevent unnecessary recalculations
   const fieldMap = useMemo(() => {
     return personalInfoFields.reduce((acc, f) => {
@@ -124,8 +142,14 @@ const PersonalInformation = () => {
       if (f.name === "quotaAdmissionReferredBy")
         field.options = Array.isArray(quotaData) ? quotaData.map((q) => q.name) : [];
 
-      if (f.name === "employeeId")
-        field.options = Array.isArray(employeesData) ? employeesData.map((emp) => toTitleCase(emp.name)) : [];
+      if (f.name === "employeeId") {
+        // Format options as "name - id"
+        field.options = Array.isArray(employeesData) ? employeesData.map((emp) => {
+          const name = toTitleCase(emp.name || emp.employeeName || emp.employee_name || '');
+          const id = emp.id || emp.employeeId || emp.employee_id || '';
+          return id ? `${name} - ${id}` : name;
+        }) : [];
+      }
 
       if (f.name === "admissionType")
         field.options = Array.isArray(admissionData) ? admissionData.map((a) => toTitleCase(a.name)) : [];
@@ -202,6 +226,7 @@ const PersonalInformation = () => {
       setFieldValue("appTypeId", null);
     }
   }, [values.admissionType, admissionTypeNameToId, setFieldValue]);
+
 
   // Store foodTypeId when foodType changes
   useEffect(() => {
@@ -286,8 +311,86 @@ const PersonalInformation = () => {
               <div key={fname} className={styles.clgAppSaleFieldCell}>
                 {renderField(fname, fieldMap, {
                   value: values[fname] ?? "",
-                  onChange: (e) => setFieldValue(fname, e.target.value),
-                  error: touched[fname] && errors[fname],
+                  onChange: (e) => {
+                    const selectedValue = e.target.value;
+                    
+                    // IMPORTANT: Prevent clearing quotaAdmissionReferredBy when admissionType changes
+                    // and vice versa - only set the value if it's actually changing for THIS field
+                    if (fname === "admissionType" && selectedValue === values.admissionType) {
+                      return;
+                    }
+                    if (fname === "quotaAdmissionReferredBy" && selectedValue === values.quotaAdmissionReferredBy) {
+                      return;
+                    }
+                    
+                    // Prevent setting empty value if field already has a value (unless explicitly clearing)
+                    if (!selectedValue || selectedValue.trim() === "") {
+                      // Only allow clearing if user explicitly selected empty option
+                      if (fname === "quotaAdmissionReferredBy" && values.quotaAdmissionReferredBy) {
+                        return; // Don't clear if there's already a value
+                      }
+                      if (fname === "admissionType" && values.admissionType) {
+                        return; // Don't clear if there's already a value
+                      }
+                    }
+                    
+                    // Mark field as touched first
+                    setTouched({ ...touched, [fname]: true });
+                    
+                    // Clear error immediately when a valid value is selected
+                    if (selectedValue && selectedValue.trim() !== "") {
+                      setFieldError(fname, undefined);
+                    }
+                    
+                    // Handle employeeId - store "name - id" format
+                    if (fname === "employeeId") {
+                      if (selectedValue.includes(' - ')) {
+                        // Store the full "name - id" format for display
+                        setFieldValue(fname, selectedValue, false);
+                      } else if (employeeNameToId.has(selectedValue)) {
+                        // Lookup by name only (fallback) - convert to "name - id" format
+                        const employeeId = employeeNameToId.get(selectedValue);
+                        const employee = employeesData?.find(e => {
+                          const name = toTitleCase(e.name || e.employeeName || e.employee_name || '');
+                          return name === selectedValue;
+                        });
+                        if (employee && employeeId) {
+                          const formattedValue = `${selectedValue} - ${employeeId}`;
+                          setFieldValue(fname, formattedValue, false);
+                        } else {
+                          setFieldValue(fname, selectedValue, false);
+                        }
+                      } else {
+                        setFieldValue(fname, selectedValue, false);
+                      }
+                    } else {
+                      // Set the value without immediate validation to prevent error from re-appearing
+                      setFieldValue(fname, selectedValue, false); // false = don't validate immediately
+                    }
+                    
+                    // Force clear error again after setting value (in case validation ran)
+                    if (selectedValue && selectedValue.trim() !== "") {
+                      // Clear immediately after setFieldValue
+                      setTimeout(() => {
+                        if (formik.errors[fname]) {
+                          setFieldError(fname, undefined);
+                        }
+                      }, 0);
+                      
+                      // Validate after a delay and ensure error stays cleared if value is valid
+                      setTimeout(() => {
+                        validateField(fname).then((validationError) => {
+                          // Check current formik.errors state (not closure variable)
+                          const currentError = formik.errors[fname];
+                          // If we have a valid value but there's still an error, clear it
+                          if (currentError && selectedValue.trim() !== "") {
+                            setFieldError(fname, undefined);
+                          }
+                        });
+                      }, 100);
+                    }
+                  },
+                  error: (touched[fname] || formik.submitCount > 0) && formik.errors[fname] ? formik.errors[fname] : null,
                 })}
               </div>
             ))}

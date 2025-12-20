@@ -8,8 +8,8 @@ export const parentInfoFields =[
   { name: "fatherMobile", label: "Mobile Number", component: PhoneNumberBox,required: true, },
   { name: "fatherEmail", label: "Email", type: "text",inputRule: "email",placeholder:"Enter Father Email",required: true,  },
  
-  { name: "fatherSector", label: "Sector", options: [] },
-  { name: "fatherOccupation", label: "Occupation", options: [] },
+  { name: "fatherSector", label: "Sector", options: [], required: true },
+  { name: "fatherOccupation", label: "Occupation", options: [], required: true },
   { name: "fatherOther", label: "Other", type: "text",placeholder:"Enter Other",inputRule: "alpha",
     autoCapitalize: true, },
  
@@ -17,10 +17,10 @@ export const parentInfoFields =[
   { name: "motherName", label: "Mother Name", type: "text",placeholder:"Enter Mother Name", inputRule: "onlyLettersSingleSpace",
     autoCapitalize: true,required: true,},
   { name: "motherMobile", label: "Mobile Number", component: PhoneNumberBox,required: true,},
-  { name: "motherEmail", label: "Email", type: "text",inputRule: "email",placeholder:"Enter Mother Email"  },
+  { name: "motherEmail", label: "Email", type: "text",inputRule: "email",placeholder:"Enter Mother Email" ,required: true},
  
-  { name: "motherSector", label: "Sector", options: [] },
-  { name: "motherOccupation", label: "Occupation", options: [] },
+  { name: "motherSector", label: "Sector", options: [], required: true },
+  { name: "motherOccupation", label: "Occupation", options: [], required: true },
   { name: "motherOther", label: "Other", type: "text",placeholder:"Enter Other",inputRule: "alpha",
     autoCapitalize: true, },
  
@@ -48,20 +48,17 @@ export const siblingsInformationFields=[
     name:"selectClass",
     label:"Select Class",
     options:[],
+    required: true,
   },
    {
     name: "schoolName",
-    label: "School Name",
+    label: "Organization Name",
     type: "text",
     disabled: false,
     inputRule: "none",
     autoCapitalize: true,
     placeholder: "Enter School Name",
-  },
-   {
-    name:"gender",
-    label:"Select Gender",
-    options:["Type-1","Type-2"],
+    required: true,
   },
 ]
  
@@ -79,7 +76,7 @@ export const parentInfoFieldsLayout = [
  
 export const siblingFieldsLayout = [
   {id:"row1", fields:["fullName","relationType","selectClass"]},
-  {id:"row2", fields:["schoolName","gender",""]}
+  {id:"row2", fields:["schoolName","",""]}
 ]
  
 export const parentInfoFieldsLayoutForSchool = [

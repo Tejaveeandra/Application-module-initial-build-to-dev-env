@@ -21,8 +21,12 @@ const ApplicationStatusHeader = ({
   setSelectedCampus,
   studentCategory,
   setStudentCategory,
-  data = [] // Add data prop
+  data = [], // Add data prop
+  category = 'school' // Add category prop
 }) => {
+  // Debug: Log category to verify it's being received
+  console.log('🔍 ApplicationStatusHeader - Category received:', category);
+  
   return (
     <div className={styles["application-status__actions"]}>
       <div className={styles["application-status__search"]}>
@@ -61,6 +65,7 @@ const ApplicationStatusHeader = ({
               setSelectedCampus={setSelectedCampus}
               studentCategory={studentCategory}
               setStudentCategory={setStudentCategory}
+              category={category}
             />
           )}
         </div>

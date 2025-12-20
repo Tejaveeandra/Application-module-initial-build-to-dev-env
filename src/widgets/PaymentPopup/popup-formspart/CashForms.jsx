@@ -60,6 +60,7 @@
 import React from "react";
 import Inputbox from "../../Inputbox/InputBox";
 import styles from "./CashForms.module.css";
+import CurrentDate from "../../DateWidgets/CurrentDate/CurrentDate";
  
 const CashForms = ({ formData, onChange }) => {
   return (
@@ -81,6 +82,9 @@ const CashForms = ({ formData, onChange }) => {
           name="amount"
           value={formData?.amount || ""}
           onChange={onChange}
+          inputRule="digits"
+          maxLength="9"
+          required={true}
         />
       </div>
  
@@ -91,6 +95,9 @@ const CashForms = ({ formData, onChange }) => {
           name="prePrinted"
           value={formData?.prePrinted || ""}
           onChange={onChange}
+          inputRule="digits"
+          maxLength="9"
+          required={true}
         />
  
         <Inputbox

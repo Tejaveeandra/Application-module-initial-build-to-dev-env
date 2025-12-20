@@ -749,6 +749,7 @@ const CollegeFastSale = () => {
             saleName={"Fast Sale"}
             applicationNo={applicationData?.applicationNo}
             onBack={handleBack}
+            type="college"
             onDataLoaded={(data) => {
               console.log("🏫 CollegeFastSale - ApplicationSaleDetails data loaded:", data);
               console.log("💰 Payment Auto-populate values - appFee:", data.appFee, "amount:", data.amount, "total:", (parseFloat(data.appFee) || 0) + (parseFloat(data.amount) || 0));
@@ -838,7 +839,7 @@ const CollegeFastSale = () => {
       {showPaymentPopup && (
         <PaymentPopup
           onClose={handleClosePayment}
-          title="Complete Application Fast Sale & Confirmation"
+          title="Complete Application Fast Sale"
           formData={formValues}
           collegeFormData={formValues}
           siblings={[]}

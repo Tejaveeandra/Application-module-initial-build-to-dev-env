@@ -17,7 +17,7 @@ import plusIconBlueColor from "../../../../assets/application-status/plusIconBlu
 import { useGetSector, useGetOccupation } from "../../../../queries/saleApis/clgSaleApis";
 
 const ParentInformation = () => {
- const { values, setFieldValue, errors, touched } = useFormikContext();
+ const { values, setFieldValue, errors, touched, submitCount, setTouched, setFieldError, validateField } = useFormikContext();
   const [showSibling, setShowSibling] = useState(false);
 
   const { data: sectorData } = useGetSector();
@@ -57,13 +57,30 @@ const ParentInformation = () => {
       if (f.name.includes("Sector"))
         field.options = sectorData?.data?.map((s) => s.name) || [];
 
-      if (f.name.includes("Occupation"))
-        field.options = occupationData?.data?.map((o) => o.name) || [];
+      if (f.name.includes("Occupation")) {
+        // If sector is "Others", show only "Others" in occupation dropdown
+        if (f.name === "fatherOccupation") {
+          if (values.fatherSector === "Others") {
+            field.options = ["Others"];
+          } else {
+            field.options = occupationData?.data?.map((o) => o.name) || [];
+          }
+        } else if (f.name === "motherOccupation") {
+          if (values.motherSector === "Others") {
+            field.options = ["Others"];
+          } else {
+            field.options = occupationData?.data?.map((o) => o.name) || [];
+          }
+        } else {
+          // Fallback for any other occupation fields
+          field.options = occupationData?.data?.map((o) => o.name) || [];
+        }
+      }
 
       acc[f.name] = field;
       return acc;
     }, {});
-  }, [sectorData, occupationData]);
+  }, [sectorData, occupationData, values.fatherSector, values.motherSector]);
 
   // 💥 Check father Other condition
   const showFatherOther =
@@ -91,18 +108,26 @@ const ParentInformation = () => {
     if (values.fatherSector && sectorNameToId.has(values.fatherSector)) {
       const id = sectorNameToId.get(values.fatherSector);
       setFieldValue("fatherSectorId", id);
-      console.log(`✅ Stored fatherSectorId: ${id} for fatherSector: ${values.fatherSector}`);
     } else if (!values.fatherSector && values.fatherSectorId) {
       setFieldValue("fatherSectorId", null);
     }
-  }, [values.fatherSector, sectorNameToId, setFieldValue]);
+    
+    // Clear occupation when sector changes to/from "Others"
+    const wasOthers = values.fatherSector === "Others";
+    if (wasOthers && values.fatherOccupation && values.fatherOccupation !== "Others") {
+      setFieldValue("fatherOccupation", "");
+      setFieldValue("fatherOccupationId", null);
+    } else if (!wasOthers && values.fatherOccupation === "Others") {
+      setFieldValue("fatherOccupation", "");
+      setFieldValue("fatherOccupationId", null);
+    }
+  }, [values.fatherSector, sectorNameToId, setFieldValue, values.fatherOccupation]);
 
   // Store fatherOccupationId when fatherOccupation changes
   useEffect(() => {
     if (values.fatherOccupation && occupationNameToId.has(values.fatherOccupation)) {
       const id = occupationNameToId.get(values.fatherOccupation);
       setFieldValue("fatherOccupationId", id);
-      console.log(`✅ Stored fatherOccupationId: ${id} for fatherOccupation: ${values.fatherOccupation}`);
     } else if (!values.fatherOccupation && values.fatherOccupationId) {
       setFieldValue("fatherOccupationId", null);
     }
@@ -113,18 +138,26 @@ const ParentInformation = () => {
     if (values.motherSector && sectorNameToId.has(values.motherSector)) {
       const id = sectorNameToId.get(values.motherSector);
       setFieldValue("motherSectorId", id);
-      console.log(`✅ Stored motherSectorId: ${id} for motherSector: ${values.motherSector}`);
     } else if (!values.motherSector && values.motherSectorId) {
       setFieldValue("motherSectorId", null);
     }
-  }, [values.motherSector, sectorNameToId, setFieldValue]);
+    
+    // Clear occupation when sector changes to/from "Others"
+    const wasOthers = values.motherSector === "Others";
+    if (wasOthers && values.motherOccupation && values.motherOccupation !== "Others") {
+      setFieldValue("motherOccupation", "");
+      setFieldValue("motherOccupationId", null);
+    } else if (!wasOthers && values.motherOccupation === "Others") {
+      setFieldValue("motherOccupation", "");
+      setFieldValue("motherOccupationId", null);
+    }
+  }, [values.motherSector, sectorNameToId, setFieldValue, values.motherOccupation]);
 
   // Store motherOccupationId when motherOccupation changes
   useEffect(() => {
     if (values.motherOccupation && occupationNameToId.has(values.motherOccupation)) {
       const id = occupationNameToId.get(values.motherOccupation);
       setFieldValue("motherOccupationId", id);
-      console.log(`✅ Stored motherOccupationId: ${id} for motherOccupation: ${values.motherOccupation}`);
     } else if (!values.motherOccupation && values.motherOccupationId) {
       setFieldValue("motherOccupationId", null);
     }
@@ -136,28 +169,24 @@ const ParentInformation = () => {
     if (values.fatherSector && (!values.fatherSectorId || values.fatherSectorId === 0) && sectorNameToId.has(values.fatherSector)) {
       const id = sectorNameToId.get(values.fatherSector);
       setFieldValue("fatherSectorId", id);
-      console.log(`✅ Synced fatherSectorId: ${id} for fatherSector: ${values.fatherSector}`);
     }
     
     // Sync fatherOccupationId
     if (values.fatherOccupation && (!values.fatherOccupationId || values.fatherOccupationId === 0) && occupationNameToId.has(values.fatherOccupation)) {
       const id = occupationNameToId.get(values.fatherOccupation);
       setFieldValue("fatherOccupationId", id);
-      console.log(`✅ Synced fatherOccupationId: ${id} for fatherOccupation: ${values.fatherOccupation}`);
     }
     
     // Sync motherSectorId
     if (values.motherSector && (!values.motherSectorId || values.motherSectorId === 0) && sectorNameToId.has(values.motherSector)) {
       const id = sectorNameToId.get(values.motherSector);
       setFieldValue("motherSectorId", id);
-      console.log(`✅ Synced motherSectorId: ${id} for motherSector: ${values.motherSector}`);
     }
     
     // Sync motherOccupationId
     if (values.motherOccupation && (!values.motherOccupationId || values.motherOccupationId === 0) && occupationNameToId.has(values.motherOccupation)) {
       const id = occupationNameToId.get(values.motherOccupation);
       setFieldValue("motherOccupationId", id);
-      console.log(`✅ Synced motherOccupationId: ${id} for motherOccupation: ${values.motherOccupation}`);
     }
   }, [values.fatherSector, values.fatherSectorId, values.fatherOccupation, values.fatherOccupationId, values.motherSector, values.motherSectorId, values.motherOccupation, values.motherOccupationId, sectorNameToId, occupationNameToId, setFieldValue]);
 
@@ -207,8 +236,41 @@ const ParentInformation = () => {
                 {fname &&
                   renderField(fname, fieldMap, {
                     value: values[fname] ?? "",
-                    onChange: (e) => setFieldValue(fname, e.target.value),
-                    error: touched[fname] && errors[fname],
+                    onChange: (e) => {
+                      const selectedValue = e.target.value;
+                      
+                      // Mark field as touched first
+                      setTouched({ ...touched, [fname]: true });
+                      
+                      // Clear error immediately when a valid value is selected
+                      if (selectedValue && selectedValue.trim() !== "") {
+                        setFieldError(fname, undefined);
+                      }
+                      
+                      // Set the value without immediate validation to prevent error from re-appearing
+                      setFieldValue(fname, selectedValue, false); // false = don't validate immediately
+                      
+                      // Force clear error again after setting value (in case validation ran)
+                      if (selectedValue && selectedValue.trim() !== "") {
+                        // Clear immediately after setFieldValue
+                        setTimeout(() => {
+                          if (errors[fname]) {
+                            setFieldError(fname, undefined);
+                          }
+                        }, 0);
+                        
+                        // Validate after a delay and ensure error stays cleared if value is valid
+                        setTimeout(() => {
+                          validateField(fname).then((validationError) => {
+                            // If validation passes (no error), ensure error is cleared
+                            if (!validationError && selectedValue.trim() !== "") {
+                              setFieldError(fname, undefined);
+                            }
+                          });
+                        }, 100);
+                      }
+                    },
+                    error: (touched[fname] || submitCount > 0) && errors[fname],
                   })}
               </div>
             ))}

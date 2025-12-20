@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useFormikContext } from "formik";
 import styles from "./SiblingInformation.module.css";
 
@@ -16,7 +16,8 @@ import {
 } from "../../../../queries/saleApis/clgSaleApis";
 
 const SiblingInformation = ({onClose}) => {
-  const { values, setFieldValue } = useFormikContext();
+  const formik = useFormikContext();
+  const { values } = formik;
   
   const [localValues, setLocalValues] = useState({
     fullName: "",
@@ -34,9 +35,8 @@ const SiblingInformation = ({onClose}) => {
   // Fetch dropdown values
   const { data: relationData } = useGetRelationTypes();
   const { data: classData } = useGetAllClasses();
-  console.log("Class:", classData);
 
-  // Create maps for name-to-ID conversion
+  // Create maps for name-to-ID conversion - Only Sister and Brother
   const relationNameToId = useMemo(() => {
     const map = new Map();
     const relationArray = Array.isArray(relationData?.data) 
@@ -44,7 +44,8 @@ const SiblingInformation = ({onClose}) => {
       : (Array.isArray(relationData) ? relationData : []);
     relationArray.forEach((r) => {
       const name = r.name || r.relationName || r.label || '';
-      if (name && r.id) {
+      // Only include "Sister" and "Brother" relation types
+      if (name && r.id && (name.toLowerCase() === "sister" || name.toLowerCase() === "brother")) {
         map.set(name, r.id);
       }
     });
@@ -75,7 +76,12 @@ const SiblingInformation = ({onClose}) => {
         const relationArray = Array.isArray(relationData?.data) 
           ? relationData.data 
           : (Array.isArray(relationData) ? relationData : []);
-        field.options = relationArray.map((r) => r.name || r.relationName || r.label || '');
+        // Filter to show only "Sister" and "Brother"
+        const allOptions = relationArray.map((r) => r.name || r.relationName || r.label || '');
+        field.options = allOptions.filter((name) => {
+          const nameLower = name.toLowerCase();
+          return nameLower === "sister" || nameLower === "brother";
+        });
       }
 
       if (f.name === "selectClass") {
@@ -102,40 +108,69 @@ const SiblingInformation = ({onClose}) => {
       classId: null,
       schoolName: "",
     });
+    
+    // Also remove this sibling from Formik if it exists
+    const currentSiblings = Array.isArray(formik.values.siblings) ? formik.values.siblings : [];
+    // Since we're clearing, we'll remove the first sibling (assuming this form is for the first sibling)
+    // Or we could remove all siblings - let's remove all for simplicity
+    formik.setFieldValue("siblings", [], false);
   };
 
-  // Add sibling to Formik siblings array
-  const handleAddSibling = () => {
-    // Validate that at least fullName is filled
-    if (!localValues.fullName || !localValues.fullName.trim()) {
-      alert("Please enter sibling's full name");
-      return;
+  // Automatically add/update sibling in Formik when required fields are filled
+  useEffect(() => {
+    // Only auto-add if required fields are filled
+    const hasRequiredFields = localValues.fullName && localValues.fullName.trim() && 
+                              localValues.relationType && localValues.relationType.trim();
+    
+    if (hasRequiredFields) {
+      // Get IDs for relation and class
+      const relationTypeId = relationNameToId.get(localValues.relationType) || null;
+      const classId = classNameToId.get(localValues.selectClass) || null;
+
+      // Create sibling object
+      const siblingObject = {
+        fullName: localValues.fullName.trim(),
+        relationType: localValues.relationType,
+        relationTypeId: relationTypeId,
+        selectClass: localValues.selectClass,
+        classId: classId,
+        schoolName: localValues.schoolName || "",
+      };
+
+      // Get current siblings from Formik
+      const currentSiblings = Array.isArray(formik.values.siblings) ? formik.values.siblings : [];
+      
+      // Check if a sibling with the same fullName already exists (update it) or add new one
+      const existingIndex = currentSiblings.findIndex(
+        s => s.fullName && s.fullName.trim().toLowerCase() === localValues.fullName.trim().toLowerCase()
+      );
+      
+      let updatedSiblings;
+      if (existingIndex >= 0) {
+        // Update existing sibling
+        updatedSiblings = [...currentSiblings];
+        updatedSiblings[existingIndex] = siblingObject;
+      } else {
+        // Add new sibling
+        updatedSiblings = [...currentSiblings, siblingObject];
+      }
+      
+      // Update Formik state only if it's different to avoid infinite loops
+      const currentSiblingsString = JSON.stringify(currentSiblings);
+      const updatedSiblingsString = JSON.stringify(updatedSiblings);
+      if (currentSiblingsString !== updatedSiblingsString) {
+        formik.setFieldValue("siblings", updatedSiblings, false);
+      }
+    } else {
+      // If required fields are not filled, remove siblings from Formik
+      const currentSiblings = Array.isArray(formik.values.siblings) ? formik.values.siblings : [];
+      if (currentSiblings.length > 0 && (!localValues.fullName || !localValues.fullName.trim())) {
+        // Only clear if fullName is empty (user cleared it)
+        formik.setFieldValue("siblings", [], false);
+      }
     }
-
-    // Get IDs for relation and class
-    const relationTypeId = relationNameToId.get(localValues.relationType) || null;
-    const classId = classNameToId.get(localValues.selectClass) || null;
-
-    // Create sibling object
-    const newSibling = {
-      fullName: localValues.fullName,
-      relationType: localValues.relationType,
-      relationTypeId: relationTypeId,
-      selectClass: localValues.selectClass,
-      classId: classId,
-      schoolName: localValues.schoolName,
-    };
-
-    // Add to Formik siblings array
-    const currentSiblings = values.siblings || [];
-    setFieldValue("siblings", [...currentSiblings, newSibling]);
-
-    console.log("✅ Added sibling to form:", newSibling);
-    console.log("📋 Total siblings:", [...currentSiblings, newSibling].length);
-
-    // Clear local values for next sibling
-    handleClear();
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [localValues.fullName, localValues.relationType, localValues.selectClass, localValues.schoolName, relationNameToId, classNameToId]);
 
   return (
     <div className={styles.siblingInformationWrapper}>
@@ -149,8 +184,8 @@ const SiblingInformation = ({onClose}) => {
 
         {siblingFieldsLayout.map((row) => (
           <div key={row.id} className={styles.clgAppSalerow}>
-            {row.fields.map((fname) => (
-              <div key={fname} className={styles.clgAppSaleFieldCell}>
+            {row.fields.map((fname, fieldIndex) => (
+              <div key={`${row.id}-${fieldIndex}-${fname || 'empty'}`} className={styles.clgAppSaleFieldCell}>
                 {fname &&
                   renderField(fname, fieldMap, {
                     value: localValues[fname] ?? "",
@@ -172,14 +207,6 @@ const SiblingInformation = ({onClose}) => {
 
             {/* Buttons on the right */}
             <div className={styles.siblingButtons}>
-              <button
-                type="button"
-                className={styles.addButton}
-                onClick={handleAddSibling}
-              >
-                Add
-              </button>
-
               <button
                 type="button"
                 className={styles.clearButton}

@@ -324,17 +324,32 @@ const ApplicationStatus = () => {
   const handleCardClick = (item) => {
     const applicationNo = item?.applicationNo;
     const displayStatus = item?.displayStatus;
+    const normalizedCategory = category?.toLowerCase()?.trim();
    
     if (applicationNo) {
       let route;
+      
+      // Determine route based on status and category
       if (displayStatus === "Sold" || displayStatus === "Confirmed") {
-        route = "confirm";
+        // For confirmation: use category-specific route
+        if (normalizedCategory === 'college') {
+          route = "college-confirmation";
+        } else {
+          route = "school-confirmation"; // School confirmation route
+        }
       } else {
-        route = "sale";
+        // For sale: use category-specific route
+        if (normalizedCategory === 'college') {
+          route = "college-sale";
+        } else {
+          route = "school-sale"; // School sale route
+        }
       }
+      
+      // Navigate with applicationData in state (not initialValues)
       navigate(`/scopes/application/status/${applicationNo}/${route}`, {
         state: {
-          initialValues: item,
+          applicationData: item, // Pass as applicationData to match what confirmation container expects
         },
       });
     }
@@ -486,6 +501,7 @@ const ApplicationStatus = () => {
           studentCategory={studentCategory}
           setStudentCategory={setStudentCategory}
           data={data}
+          category={category}
         />
      
         <ApplicationStatusContent

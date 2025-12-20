@@ -266,19 +266,22 @@ const SearchResultCardWithStatus = ({ data, maxResults = 5, onCardClick, categor
         {filteredData.length > 0 ? (
           filteredData.map((item) => {
             const isConfirmed = item.displayStatus === "Confirmed";
-            // Check if status is Fast Sold (handle variations)
+            // Check status variations
             const statusLower = (item.displayStatus || "").toLowerCase().trim();
             const isFastSold = statusLower === "fast sold" ||
                               statusLower === "fastsold" ||
                               statusLower === "fast_sold" ||
                               statusLower === "fast sale"; // Also handle "fast sale" status
+            // Check if status is "Sold" (not Fast Sold, not Confirmed)
+            const isSold = statusLower === "sold" && !isFastSold && !isConfirmed;
             const isDisabledByStatus = isConfirmed;
             const isDisabledByPermission = !canClickCard;
             const isDisabled = isDisabledByStatus || isDisabledByPermission;
             const isHovered = hoveredCard === (item.id || item.applicationNo);
  
             const handleMouseEnter = () => {
-              if (isCollege && !isDisabled) {
+              // Don't show menu for Sold status - route directly to confirmation on click
+              if (isCollege && !isDisabled && !isSold) {
                 // Clear any existing timeout
                 if (hoverTimeoutRef.current) {
                   clearTimeout(hoverTimeoutRef.current);
@@ -318,8 +321,18 @@ const SearchResultCardWithStatus = ({ data, maxResults = 5, onCardClick, categor
                       if (isDisabled) return;
                       e.preventDefault();
                       e.stopPropagation();
-                      // Make card "clickable" to open the hover menu immediately for college
-                      if (isCollege) {
+                      
+                      // For college: If status is "Sold", route directly to confirmation (don't show menu)
+                      if (isCollege && isSold) {
+                        console.log('🔍 College application is Sold - Routing to confirmation');
+                        navigate(`${item.applicationNo}/college-confirmation`, { 
+                          state: { applicationData: item } 
+                        });
+                        return;
+                      }
+                      
+                      // Make card "clickable" to open the hover menu immediately for college (if not Sold)
+                      if (isCollege && !isSold) {
                         setHoveredCard(item.id || item.applicationNo);
                       } else if (onCardClick) {
                         // For non-college categories, allow normal click behavior
@@ -372,19 +385,21 @@ const SearchResultCardWithStatus = ({ data, maxResults = 5, onCardClick, categor
                 )}
  
                 {/* Menu - only for college */}
-                {!isDisabled && isCollege && (
+                {!isDisabled && isCollege && !isSold && (
                   <div className={`${styles.Search_Cards_recent_search__menu} ${isHovered ? styles.visible : ''}`}>
                     <div className={styles.Search_Cards_recent_search__menu_options}>
-                      {/* Always show Application Sale */}
-                      <button
-                        className={`${styles.Search_Cards_recent_search__menu_option} ${styles.menu_option_sale}`}
-                        onClick={(e) => handleMenuOptionClick(item, 'Sale', e)}
-                      >
-                        <img src={ApplicationSaleIcon} alt="Sale" className={styles.Search_Cards_recent_search__menu_icon} />
-                        <span>Application Sale</span>
-                      </button>
-                      {/* Only show Fast Sale if NOT already Fast Sold */}
-                      {!isFastSold && (
+                      {/* Show Application Sale only if NOT Sold */}
+                      {!isSold && (
+                        <button
+                          className={`${styles.Search_Cards_recent_search__menu_option} ${styles.menu_option_sale}`}
+                          onClick={(e) => handleMenuOptionClick(item, 'Sale', e)}
+                        >
+                          <img src={ApplicationSaleIcon} alt="Sale" className={styles.Search_Cards_recent_search__menu_icon} />
+                          <span>Application Sale</span>
+                        </button>
+                      )}
+                      {/* Only show Fast Sale if NOT already Fast Sold and NOT Sold */}
+                      {!isFastSold && !isSold && (
                         <button
                           className={`${styles.Search_Cards_recent_search__menu_option} ${styles.menu_option_fast_sale}`}
                           onClick={(e) => handleMenuOptionClick(item, 'Fast Sale', e)}

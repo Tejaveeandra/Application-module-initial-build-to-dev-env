@@ -11,11 +11,10 @@ export const extraConcessionFeilds = [
   {
     name: "reason",
     label: "Reason",
-    type: "text",
+    type: "select",
+    options: [], // Will be populated from API
     disabled: false,
-    inputRule: "alpha",
-    maxLength: "20",
-    placeholder: "Enter Reason",
+    placeholder: "Select Reason",
   },
   {
     name: "concessionReferredBy",

@@ -101,7 +101,7 @@ const SchoolSaleConfAcadeInfo = ({ formData, onChange, overviewData, errors = {}
             label={
               <>
                 <span>Score App No</span>
-                <span style={{ color: 'red', marginLeft: '2px' }}>*</span>
+           
               </>
             }
             name="scoreAppNo"
@@ -145,6 +145,7 @@ const SchoolSaleConfAcadeInfo = ({ formData, onChange, overviewData, errors = {}
             value={state.getFoodTypeDisplayValue(formData.foodType)}
             onChange={state.handleFoodTypeChange}
             disabled={state.foodTypesLoading}
+            required={true}
           />
           {errors.foodType && (
             <span style={{ color: 'red', fontSize: 12 }}>{errors.foodType}</span>
@@ -159,6 +160,7 @@ const SchoolSaleConfAcadeInfo = ({ formData, onChange, overviewData, errors = {}
             value={state.getBloodGroupDisplayValue(formData.bloodGroup)}
             onChange={state.handleBloodGroupChange}
             disabled={state.bloodGroupsLoading}
+            required={true}
           />
           {errors.bloodGroup && (
             <span style={{ color: 'red', fontSize: 12 }}>{errors.bloodGroup}</span>
@@ -176,6 +178,7 @@ const SchoolSaleConfAcadeInfo = ({ formData, onChange, overviewData, errors = {}
             value={state.getCasteDisplayValue(formData.caste)}
             onChange={state.handleCasteChange}
             disabled={state.castesLoading}
+            required={true}
           />
           {errors.caste && (
             <span style={{ color: 'red', fontSize: 12 }}>{errors.caste}</span>
@@ -190,6 +193,7 @@ const SchoolSaleConfAcadeInfo = ({ formData, onChange, overviewData, errors = {}
             value={state.getReligionDisplayValue(formData.religion)}
             onChange={state.handleReligionChange}
             disabled={state.religionsLoading}
+            required={true}
           />
           {errors.religion && (
             <span style={{ color: 'red', fontSize: 12 }}>{errors.religion}</span>

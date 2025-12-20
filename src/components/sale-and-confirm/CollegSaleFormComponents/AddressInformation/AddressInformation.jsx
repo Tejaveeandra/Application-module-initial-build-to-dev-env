@@ -23,6 +23,25 @@ const AddressInformation = () => {
   const hasTouchedOnSubmitRef = useRef(false);
   // Track if validation was manually triggered (Application Sale button clicked)
   const validationTriggeredRef = useRef(false);
+  const previousErrorsRef = useRef({});
+  
+  // Detect when validation is triggered by checking if errors appear
+  useEffect(() => {
+    const currentErrorKeys = Object.keys(errors);
+    const previousErrorKeys = Object.keys(previousErrorsRef.current);
+    
+    // If errors appeared (especially when form is touched), it means validation was triggered
+    if (currentErrorKeys.length > 0 && currentErrorKeys.length !== previousErrorKeys.length) {
+      // Check if any fields are touched (which happens when handleProceedToSale sets all fields as touched)
+      const hasTouchedFields = Object.keys(touched).some(key => touched[key] === true);
+      if (hasTouchedFields) {
+        validationTriggeredRef.current = true;
+      }
+    }
+    
+    // Update previous errors
+    previousErrorsRef.current = { ...errors };
+  }, [errors, touched]);
  
   /* -------------------------
       API CALL - PINCODE
@@ -41,41 +60,33 @@ const AddressInformation = () => {
     const isPincodeValid = pincodeValue.length === 6 && /^\d{6}$/.test(pincodeValue);
    
     if (isPincodeValid && pincodeData) {
-      console.log("🔍 AddressInfo: pincodeData received →", pincodeData);
-      console.log("🔍 AddressInfo: Current pincode value:", pincodeValue);
- 
       // Only update if the data is different to avoid unnecessary re-renders
       const currentState = values.state || "";
       const currentDistrict = values.district || "";
       const newState = pincodeData.stateName || "";
       const newDistrict = pincodeData.districtName || "";
- 
+
       // Set state and district names if they're different
       if (newState && newState !== currentState) {
         setFieldValue("state", newState);
-        console.log("✅ AddressInfo: Set state from pincode:", newState);
       }
       if (newDistrict && newDistrict !== currentDistrict) {
         setFieldValue("district", newDistrict);
-        console.log("✅ AddressInfo: Set district from pincode:", newDistrict);
       }
      
       // Store IDs if available
       if (pincodeData.stateId && (!values.stateId || values.stateId !== pincodeData.stateId)) {
         setFieldValue("stateId", pincodeData.stateId);
-        console.log("✅ AddressInfo: Set stateId from pincode:", pincodeData.stateId);
       }
       if (pincodeData.districtId && (!values.districtId || values.districtId !== pincodeData.districtId)) {
         setFieldValue("districtId", pincodeData.districtId);
         setSelectedDistrictId(pincodeData.districtId);
-        console.log("✅ AddressInfo: Set districtId from pincode:", pincodeData.districtId);
       }
     } else if (!isPincodeValid && values.pincode) {
       // Only reset if pincode was previously valid and now invalid
       // Don't reset if pincode is empty (might be initial state)
       const wasValid = String(values.pincode || "").length === 6;
       if (wasValid) {
-        console.log("🔄 AddressInfo: Pincode became invalid, resetting address fields");
         setFieldValue("state", "");
         setFieldValue("district", "");
         setFieldValue("mandal", "");
@@ -97,16 +108,12 @@ const AddressInformation = () => {
       const districtIdNum = Number(districtIdValue);
       if (districtIdNum !== selectedDistrictId && !isNaN(districtIdNum)) {
         setSelectedDistrictId(districtIdNum);
-        console.log("🔄 AddressInfo: Set selectedDistrictId from Formik districtId:", districtIdNum, "to trigger mandal/city APIs");
       }
     } else if (!districtIdValue && selectedDistrictId) {
       // Clear selectedDistrictId if districtId is cleared
       setSelectedDistrictId(null);
-      console.log("🔄 AddressInfo: Cleared selectedDistrictId");
     }
   }, [values.districtId, selectedDistrictId]);
- 
-  console.log("District Id: ", selectedDistrictId);
  
   /* -------------------------
       FETCH MANDALS & CITY
@@ -114,7 +121,6 @@ const AddressInformation = () => {
   // Use effective district ID to ensure API calls work even if state updates are delayed
   const effectiveDistrictId = selectedDistrictId || values.districtId;
   const { data: mandalRaw = [], isLoading: mandalLoading, error: mandalError } = useGetMandalsByDistrict(effectiveDistrictId ? Number(effectiveDistrictId) : null);
-  console.log("Mandals: ",mandalRaw)
   const { data: cityRaw = [], isLoading: cityLoading, error: cityError } = useGetCityByDistrict(effectiveDistrictId ? Number(effectiveDistrictId) : null);
  
   /* -------------------------
@@ -125,7 +131,6 @@ const AddressInformation = () => {
       if (mandalLoading) return ['Loading mandals...'];
       if (mandalError) return ['Error loading mandals. Please check district.'];
       const options = mandalRaw.map((m) => toTitleCase(m.name ?? ""));
-      console.log("📋 AddressInfo: Mandal options:", options, "from mandalRaw:", mandalRaw);
       return options;
     },
     [mandalRaw, mandalLoading, mandalError]
@@ -170,12 +175,7 @@ const AddressInformation = () => {
         setFieldTouched(field, true, false); // false to avoid triggering validation again
       });
       // Trigger full form validation to ensure errors are up-to-date
-      formik.validateForm().then((formErrors) => {
-        console.log('Full validation after submit:', formErrors);
-        console.log('City-specific after submit - value:', values.city, 'touched:', touched.city, 'error:', formErrors.city || errors.city);
-      }).catch((err) => {
-        console.error('Validation error after submit:', err);
-      });
+      formik.validateForm();
     }
   }, [submitCount, formik, setFieldTouched, values.city, touched.city, errors.city]); // Added dependencies for re-trigger if needed
  
@@ -206,7 +206,6 @@ const AddressInformation = () => {
     // Auto-touch city field if validation was triggered and city has error
     if (validationTriggeredRef.current && errors.city && !touched.city) {
       setFieldTouched('city', true, false);
-      console.log('🔧 AddressInfo: Auto-touching city field because validation was triggered:', errors.city);
     }
   }, [errors, touched, setFieldTouched, submitCount]);
  
@@ -217,7 +216,6 @@ const AddressInformation = () => {
       // Try to find state ID from pincode data if available
       if (pincodeData?.stateId) {
         setFieldValue("stateId", pincodeData.stateId);
-        console.log("🔄 AddressInfo: Synced stateId from pincodeData:", pincodeData.stateId);
       }
     }
    
@@ -227,7 +225,6 @@ const AddressInformation = () => {
       if (pincodeData?.districtId) {
         setFieldValue("districtId", pincodeData.districtId);
         setSelectedDistrictId(pincodeData.districtId);
-        console.log("🔄 AddressInfo: Synced districtId from pincodeData:", pincodeData.districtId);
       }
     }
    
@@ -240,19 +237,14 @@ const AddressInformation = () => {
         const mandalLabel = toTitleCase(originalMandal);
         let mandalIdValue = mandalNameToId.get(mandalLabel);
        
-        console.log("🔍 AddressInfo: Looking for mandal:", originalMandal, "normalized:", mandalLabel, "in map with", mandalNameToId.size, "entries");
-        console.log("🔍 AddressInfo: Available mandal keys:", Array.from(mandalNameToId.keys()));
-       
         // Try exact match first
         if (mandalIdValue) {
           setFieldValue("mandalId", mandalIdValue);
           // Also ensure the mandal value matches the dropdown format (toTitleCase)
           if (values.mandal !== mandalLabel) {
             setFieldValue("mandal", mandalLabel);
-            console.log("🔄 AddressInfo: Updated mandal value to match dropdown format:", mandalLabel);
           }
           setFieldTouched("mandal", true); // Touch after sync
-          console.log("✅ AddressInfo: Synced mandalId (exact match):", mandalIdValue, "for mandal:", mandalLabel);
         } else {
           // Try case-insensitive match
           let found = false;
@@ -261,7 +253,6 @@ const AddressInformation = () => {
               setFieldValue("mandalId", id);
               setFieldValue("mandal", key); // Update to exact match from dropdown
               setFieldTouched("mandal", true); // Touch after sync
-              console.log("✅ AddressInfo: Synced mandalId (case-insensitive):", id, "for mandal:", originalMandal, "matched with:", key);
               found = true;
               break;
             }
@@ -275,19 +266,12 @@ const AddressInformation = () => {
                 setFieldValue("mandalId", id);
                 setFieldValue("mandal", key); // Update to exact match from dropdown
                 setFieldTouched("mandal", true); // Touch after sync
-                console.log("✅ AddressInfo: Synced mandalId (alternative match):", id, "for mandal:", originalMandal, "matched with:", key);
                 found = true;
                 break;
               }
             }
           }
-         
-          if (!found) {
-            console.warn("⚠️ AddressInfo: Could not find mandalId for:", originalMandal, "Available options:", Array.from(mandalNameToId.keys()));
-          }
         }
-      } else {
-        console.log("⏳ AddressInfo: Waiting for mandal API data to load. selectedDistrictId:", selectedDistrictId, "districtId:", values.districtId, "mandalRaw length:", mandalRaw.length, "effectiveDistrictId:", effectiveDistrictId);
       }
     }
    
@@ -302,7 +286,6 @@ const AddressInformation = () => {
           setFieldValue("cityId", cityIdValue);
           setFieldValue("city", cityLabel); // Ensure value matches
           setFieldTouched("city", true); // Force touch to trigger validation
-          console.log("🔄 AddressInfo: Synced and touched city field (exact match):", cityIdValue, "for city:", cityLabel);
         } else {
           // Try case-insensitive match
           for (const [key, id] of cityNameToId.entries()) {
@@ -310,13 +293,10 @@ const AddressInformation = () => {
               setFieldValue("cityId", id);
               setFieldValue("city", key); // Update to exact match from dropdown
               setFieldTouched("city", true); // Force touch to trigger validation
-              console.log("🔄 AddressInfo: Synced and touched city field (case-insensitive):", id, "for city:", values.city);
               break;
             }
           }
         }
-      } else {
-        console.log("⏳ AddressInfo: Waiting for city API data to load before syncing cityId");
       }
     }
   }, [
@@ -358,20 +338,17 @@ const AddressInformation = () => {
   const customOnChange = (fname) => (e) => {
     handleChange(e); // This sets value and touched automatically
     const selectedValue = e.target.value;
-    console.log(`🔄 Address Field ${fname} changed to:`, selectedValue);
    
     // Clear error immediately when a valid value is selected
     if (selectedValue && selectedValue !== "Select Mandal" && selectedValue !== "Select City" && selectedValue !== "-") {
       if (errors[fname]) {
         setFieldError(fname, undefined);
-        console.log(`✅ Cleared error for ${fname} after selection:`, selectedValue);
       }
     }
    
     // Store IDs when dropdowns are selected (after handleChange)
     if (fname === "mandal" && mandalNameToId.has(selectedValue)) {
       const id = mandalNameToId.get(selectedValue);
-      console.log(`✅ Storing mandalId: ${id}`);
       setFieldValue("mandalId", id);
       // Ensure mandal error is cleared
       if (errors.mandal) {
@@ -388,7 +365,6 @@ const AddressInformation = () => {
       }
     } else if (fname === "city" && cityNameToId.has(selectedValue)) {
       const id = cityNameToId.get(selectedValue);
-      console.log(`✅ Storing cityId: ${id}`);
       setFieldValue("cityId", id);
       // Ensure city error is cleared
       if (errors.city) {
@@ -425,36 +401,22 @@ const AddressInformation = () => {
               const isTouched = touched[fname];
               const hasError = errors[fname];
              
-              // Only show errors if:
-              // 1. Field is touched by user interaction (not on page load/refresh)
-              // 2. OR submitCount > 0 (Application Sale button was clicked and validation was triggered)
-              // 3. OR validation was manually triggered (tracked via ref) AND field has error
-              // This prevents errors from showing on page refresh, but shows them when Application Sale is clicked
-              // IMPORTANT: If field has a valid value, don't show error even if validation was triggered
+              // Detect if "Proceed to Sale" was clicked by checking if all/most fields are touched
+              // (handleProceedToSale sets all fields as touched when validation fails)
+              const allFieldsTouched = Object.keys(touched).length > 0 && 
+                                       Object.values(touched).filter(Boolean).length >= 5; // At least 5 fields touched
+              const validationAttempted = submitCount > 0 || validationTriggeredRef.current || allFieldsTouched;
+             
+              // Only show errors AFTER "Proceed to Sale" button is clicked
+              // This ensures errors appear after form submission attempt
               const hasValidValue = values[fname] &&
                                    values[fname] !== "" &&
                                    values[fname] !== "Select Mandal" &&
                                    values[fname] !== "Select City" &&
                                    values[fname] !== "-";
-              const shouldShowError = (isTouched || submitCount > 0 || validationTriggeredRef.current) && hasError && !hasValidValue;
+              // Show error if validation was attempted AND field has error AND no valid value
+              const shouldShowError = validationAttempted && hasError && !hasValidValue;
               const fieldError = shouldShowError ? String(hasError) : null;
-             
-              // Debug logging for city field specifically
-              if (fname === 'city') {
-                console.log('🔍 City Field Render Debug:', {
-                  fieldName: fname,
-                  value: values[fname],
-                  touched: touched[fname],
-                  submitCount: submitCount,
-                  isTouched: isTouched,
-                  error: errors[fname],
-                  hasError: hasError,
-                  totalErrors: Object.keys(errors).length,
-                  fieldError: fieldError,
-                  errorsObject: errors,
-                  willShowError: !!fieldError
-                });
-              }
              
               return (
                 <div key={fname} className={styles.clgAppSaleFieldCell}>

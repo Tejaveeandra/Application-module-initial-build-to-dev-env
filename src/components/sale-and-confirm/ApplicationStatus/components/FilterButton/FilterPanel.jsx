@@ -8,7 +8,10 @@ const FilterPanel = ({
   setSelectedCampus,
   studentCategory,
   setStudentCategory,
+  category = 'school', // 'school' or 'college'
 }) => {
+  // Debug: Log category to verify it's being passed correctly
+  console.log('🔍 FilterPanel - Category received:', category);
   const [isCampusOpen, setIsCampusOpen] = useState(false);
   const [campusSearch, setCampusSearch] = useState("");
  
@@ -91,11 +94,21 @@ const FilterPanel = ({
             { key: "all", label: "All" },
             { key: "sold", label: "Sold" },
             { key: "confirmed", label: "Confirmed" },
-            { key: "unsold", label: "Fast Sold" },
+            { key: "unsold", label: "Fast Sold" }, // Hide this for school category
             { key: "withPro", label: "With PRO" },
             { key: "damaged", label: "Damaged" },
             { key: "unavailable", label: "Unavailable" },
-          ].map(({ key, label }) => (
+          ]
+          .filter(({ key }) => {
+            // Hide "Fast Sold" option when category is "school" (case-insensitive)
+            const categoryLower = (category || 'school').toLowerCase().trim();
+            if (key === "unsold" && categoryLower === "school") {
+              console.log('🚫 FilterPanel - Hiding "Fast Sold" option for school category');
+              return false;
+            }
+            return true;
+          })
+          .map(({ key, label }) => (
             <div className={styles.filter_panel__category_item} key={key}>
               <input
                 type="checkbox"

@@ -175,7 +175,6 @@ export const mapFormDataToPayload = (formData, siblings, paymentData, detailsObj
       schoolName: toString(sibling.siblingSchool),
       classId: toNumber(sibling.siblingClass),
       relationTypeId: toNumber(sibling.siblingRelation),
-      genderId: 0, // Add gender field if available in form
       createdBy: 0 // Update with actual user ID
     }));
 

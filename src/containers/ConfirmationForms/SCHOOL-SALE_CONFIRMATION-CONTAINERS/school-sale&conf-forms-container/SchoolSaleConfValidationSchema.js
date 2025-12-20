@@ -43,11 +43,15 @@ const schoolSaleConfValidationSchema = (maxConcessionLimit = 999999) =>
       .trim()
       .matches(emailRegex, "Please enter a valid email address"),
 
-    // Father Sector: Optional dropdown selection
-    fatherSector: Yup.string().nullable(),
+    // Father Sector: Required dropdown selection
+    fatherSector: Yup.string()
+      .required("Sector is required")
+      .nullable(),
 
-    // Father Occupation: Optional dropdown selection
-    fatherOccupation: Yup.string().nullable(),
+    // Father Occupation: Required dropdown selection
+    fatherOccupation: Yup.string()
+      .required("Occupation is required")
+      .nullable(),
 
     // Father Other Occupation: Required only if sector is "Other"
     fatherOtherOccupation: Yup.string()
@@ -78,11 +82,15 @@ const schoolSaleConfValidationSchema = (maxConcessionLimit = 999999) =>
       .trim()
       .matches(emailRegex, "Please enter a valid email address"),
 
-    // Mother Sector: Optional dropdown selection
-    motherSector: Yup.string().nullable(),
+    // Mother Sector: Required dropdown selection
+    motherSector: Yup.string()
+      .required("Sector is required")
+      .nullable(),
 
-    // Mother Occupation: Optional dropdown selection
-    motherOccupation: Yup.string().nullable(),
+    // Mother Occupation: Required dropdown selection
+    motherOccupation: Yup.string()
+      .required("Occupation is required")
+      .nullable(),
 
     // Mother Other Occupation: Required only if sector is "Other"
     motherOtherOccupation: Yup.string()
@@ -109,10 +117,8 @@ const schoolSaleConfValidationSchema = (maxConcessionLimit = 999999) =>
       .required("Score App No is required")
       .matches(digitsOnlyRegex, "Score App No must contain digits only"),
 
-    // Score Marks: Required field, must contain only digits
-    scoreMarks: Yup.string()
-      .required("Score Marks is required")
-      .matches(digitsOnlyRegex, "Score Marks must contain digits only"),
+    // Score Marks: Optional field (validation removed)
+    scoreMarks: Yup.string().nullable(),
 
     // Food Type: Required dropdown selection
     foodType: Yup.string()
@@ -133,14 +139,20 @@ const schoolSaleConfValidationSchema = (maxConcessionLimit = 999999) =>
     // ===================================================
     // LANGUAGE INFORMATION
     // ===================================================
-    // First Language: Optional dropdown selection
-    firstLanguage: Yup.string().nullable(),
+    // First Language: Required dropdown selection
+    firstLanguage: Yup.string()
+      .required("1st Language is required")
+      .nullable(),
 
-    // Second Language: Optional dropdown selection
-    secondLanguage: Yup.string().nullable(),
+    // Second Language: Required dropdown selection
+    secondLanguage: Yup.string()
+      .required("2nd Language is required")
+      .nullable(),
 
-    // Third Language: Optional dropdown selection
-    thirdLanguage: Yup.string().nullable(),
+    // Third Language: Required dropdown selection
+    thirdLanguage: Yup.string()
+      .required("3rd Language is required")
+      .nullable(),
 
     // ===================================================
     // CONCESSION INFORMATION

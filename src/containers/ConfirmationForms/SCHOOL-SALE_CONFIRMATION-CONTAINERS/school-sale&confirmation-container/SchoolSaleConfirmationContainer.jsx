@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import SchoolSaleOverviewCont from "../school-sale-overview-container/SchoolSaleOverviewCont";
 import SchoolSaleConfFormsCont from "../school-sale&conf-forms-container/SchoolSaleConfFormsCont";
 import PaymentPopupContainer from "../scool-payment-popup-container/PaymentPopupContainer";
@@ -11,12 +11,28 @@ import styles from "./SchoolSaleConfirmationContainer.module.css";
 const SchoolSaleConfirmationContainer = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const params = useParams(); // Get route params (applicationNo from URL)
   const applicationData = location.state?.applicationData;
+  // Check if coming from "Sale & Confirm" flow (has formData in state) vs "Confirm" from table
+  const isSaleAndConfirmFlow = !!location.state?.formData;
   
-  // Get applicationNo and studentId from navigation state - no hardcoded fallback
-  const applicationNo = applicationData?.applicationNo;
+  // Get applicationNo from multiple sources (priority: route params > location state > applicationData)
+  const applicationNo = params?.applicationNo || 
+                        location.state?.applicationNo || 
+                        applicationData?.applicationNo;
+  
   // For school, we need studentId - use studentId from applicationData, or applicationNo as fallback
-  const studentId = applicationData?.studentId || applicationData?.applicationNo;
+  const studentId = applicationData?.studentId || 
+                    applicationData?.applicationNo || 
+                    applicationNo;
+  
+  console.log('🔍 SchoolSaleConfirmationContainer - Application Number:', {
+    fromParams: params?.applicationNo,
+    fromLocationState: location.state?.applicationNo,
+    fromApplicationData: applicationData?.applicationNo,
+    finalApplicationNo: applicationNo,
+    studentId: studentId
+  });
   
   const [currentStep, setCurrentStep] = useState(1); // 1 = Overview, 2 = Forms
   const [showPaymentPopup, setShowPaymentPopup] = useState(false);
@@ -143,6 +159,7 @@ const SchoolSaleConfirmationContainer = () => {
                 status: applicationData?.status || applicationData?.displayStatus
               }}
               onSuccess={handleSubmissionSuccess}
+              isSaleAndConfirmFlow={isSaleAndConfirmFlow}
             />
           )}
         </>

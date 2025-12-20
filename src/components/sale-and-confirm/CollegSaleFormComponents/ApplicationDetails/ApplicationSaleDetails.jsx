@@ -210,37 +210,13 @@ import leftArrow from "../../../../assets/application-status/Frame 1410092236.sv
  
 import { useGetApplicationHeaderValues } from "../../../../queries/saleApis/clgSaleApis";
 import ProgressHeader from "../../../../widgets/ProgressHeader/ProgressHeader";
- 
-const ApplicationSaleDetails = ({ saleName, onDataLoaded, applicationNo, onBack }) => {
+
+const ApplicationSaleDetails = ({ saleName, onDataLoaded, applicationNo, onBack, type = "college" }) => {
   // 🔥 Fetch API - use applicationNo from props (passed from table), fallback to hardcoded value only for development/testing
   const effectiveApplicationNo = applicationNo;
  
-  if (applicationNo) {
-    console.log("✅ ApplicationSaleDetails - Using applicationNo from table:", applicationNo);
-  } else {
-    console.warn("⚠️ ApplicationSaleDetails - No applicationNo provided, using hardcoded fallback:", effectiveApplicationNo);
-  }
- 
   const { data, isLoading, isError } =
     useGetApplicationHeaderValues(effectiveApplicationNo);
- 
-  // Log full API response to console
-  useEffect(() => {
-    if (data) {
-      console.log("📊 ===== APPLICATION HEADER VALUES API RESPONSE =====");
-      console.log("🔗 API URL:", `http://localhost:8080/api/student-admissions-sale/by-application-no/{applicationNo}?appNo=${effectiveApplicationNo}`);
-      console.log("📦 Full Response:", JSON.stringify(data, null, 2));
-      console.log("📦 Response Object:", data);
-      console.log("📦 Response Type:", typeof data);
-      console.log("📦 Response Keys:", Object.keys(data || {}));
-      if (data.data) {
-        console.log("📦 Nested Data Object:", data.data);
-        console.log("📦 Nested Data (JSON):", JSON.stringify(data.data, null, 2));
-        console.log("📦 Nested Data Keys:", Object.keys(data.data || {}));
-      }
-      console.log("========================================================");
-    }
-  }, [data, effectiveApplicationNo]);
  
   // 🟢 Extract values
   const details = data?.data || {};
@@ -255,29 +231,12 @@ const ApplicationSaleDetails = ({ saleName, onDataLoaded, applicationNo, onBack 
   const cityName = details.cityName || details.city || "-";
   const cityId = details.cityId || details.city_id || null;
   const zoneName = details.zoneName || "-";
-  const appFee = details.amount ?? details.applicationFee ?? "0"; // Use applicationFee field directly
+  const appFee = details.applicationFee ?? "0"; // Use applicationFee field directly (NOT amount)
   const amount = details.amount ?? null; // Extract amount separately from backend
  
   // Use ref to track if data has been sent to prevent infinite loops
   const dataSentRef = useRef(false);
   const lastDataRef = useRef(null);
- 
-  // Log extracted IDs for debugging
-  console.log("📊 ApplicationSaleDetails - Extracted data:", {
-    academicYear,
-    academicYearId,
-    campusName,
-    campusId,
-    cityName,
-    cityId,
-    appNo,
-    studAdmsNo,
-    zoneName,
-    appFee,
-    amount,
-    totalAmount: (parseFloat(appFee) || 0) + (parseFloat(amount) || 0),
-    rawDetails: details
-  });
  
   // Pass data to parent component when loaded - only once when data is ready
   useEffect(() => {
@@ -306,7 +265,6 @@ const ApplicationSaleDetails = ({ saleName, onDataLoaded, applicationNo, onBack 
     const lastDataString = lastDataRef.current ? JSON.stringify(lastDataRef.current) : null;
  
     if (dataString !== lastDataString) {
-      console.log("📤 ApplicationSaleDetails - Passing data to parent:", dataToSend);
       onDataLoaded(dataToSend);
       lastDataRef.current = dataToSend;
       dataSentRef.current = true;
@@ -389,8 +347,12 @@ const ApplicationSaleDetails = ({ saleName, onDataLoaded, applicationNo, onBack 
         </div>
  
         <div className={styles.clgApplicationDetails}>
-          <p className={styles.clgAppDetailsHeading}>Application Fee</p>
-          <p className={styles.clgAppDetailsValue}>{appFee}</p>
+          <p className={styles.clgAppDetailsHeading}>
+            {type === "college" ? "Amount" : "Application Fee"}
+          </p>
+          <p className={styles.clgAppDetailsValue}>
+            {type === "college" ? (amount || appFee || "0") : (appFee || "0")}
+          </p>
         </div>
       </div>
     </div>

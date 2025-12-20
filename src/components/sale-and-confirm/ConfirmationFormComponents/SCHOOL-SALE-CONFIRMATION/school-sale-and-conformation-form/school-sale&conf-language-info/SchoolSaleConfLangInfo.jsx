@@ -164,6 +164,7 @@ const SchoolSaleConfLangInfo = ({ formData, onChange, errors = {} }) => {
             value={getLanguageDisplayValue(formData.firstLanguage)}
             onChange={handleLanguageChange("firstLanguage")}
             disabled={languagesLoading}
+            required={true}
           />
           {errors.firstLanguage && (
             <span style={{ color: 'red', fontSize: 12 }}>{errors.firstLanguage}</span>
@@ -178,6 +179,7 @@ const SchoolSaleConfLangInfo = ({ formData, onChange, errors = {} }) => {
             value={getLanguageDisplayValue(formData.secondLanguage)}
             onChange={handleLanguageChange("secondLanguage")}
             disabled={languagesLoading}
+            required={true}
           />
           {errors.secondLanguage && (
             <span style={{ color: 'red', fontSize: 12 }}>{errors.secondLanguage}</span>
@@ -193,7 +195,11 @@ const SchoolSaleConfLangInfo = ({ formData, onChange, errors = {} }) => {
             value={getLanguageDisplayValue(formData.thirdLanguage)}
             onChange={handleLanguageChange("thirdLanguage")}
             disabled={languagesLoading}
+            required={true}
           />
+          {errors.thirdLanguage && (
+            <span style={{ color: 'red', fontSize: 12 }}>{errors.thirdLanguage}</span>
+          )}
         </div>
       </div>
     </div>

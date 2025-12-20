@@ -563,7 +563,16 @@ import Button from "../../Button/Button";
 import { submitSchoolApplicationSale, mapFormDataToPayload, submitSchoolApplicationSaleCreate, mapSchoolApplicationSaleToPayload } from "../../../hooks/school-apis/SchoolSubmissionApi";
 import { submitCollegeApplicationConfirmation, mapCollegeFormDataToPayload, submitCollegeFastSale, mapCollegeFastSaleToPayload, submitCollegeApplicationSaleComplete, mapCollegeApplicationSaleCompleteToPayload } from "../../../hooks/college-apis/CollegeSubmissionApi";
 import { getCurrentDate } from "../../../utils/getCurrentDate";
- 
+
+// Helper function to get current date in YYYY-MM-DD format for HTML date inputs
+const getCurrentDateForInput = () => {
+  const today = new Date();
+  const day = String(today.getDate()).padStart(2, "0");
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const year = today.getFullYear();
+  return `${year}-${month}-${day}`; // Format: YYYY-MM-DD for HTML date input
+};
+
 const PaymentPopup = ({
   onClose,
   title,
@@ -576,6 +585,7 @@ const PaymentPopup = ({
   collegeAcademicFormData, // For college: academic form data (orientation info)
   saleType = "regular", // "regular" or "fast"
   isConfirmation = false, // true for confirmation flow, false for sale flow
+  isSaleAndConfirmFlow = false, // true when coming from "Sale & Confirm" button, false when from table "Confirm"
   onSuccess // Callback function when submission is successful
 }) => {
   // Debug: Log all props when component mounts or updates
@@ -606,7 +616,9 @@ const PaymentPopup = ({
     if (isConfirmation) {
       // For confirmation flows
       if (type === "school") {
-        return "Finish Sale & Confirmation";
+        // If coming from "Sale & Confirm" button, show "Finish Sale & Confirmation"
+        // If coming from table "Confirm" button, show "Finish Confirmation"
+        return isSaleAndConfirmFlow ? "Finish Sale & Confirmation" : "Finish Confirmation";
       }
       if (type === "college") {
         return "Finish Confirmation";
@@ -627,14 +639,38 @@ const PaymentPopup = ({
   const [submitError, setSubmitError] = useState(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
  
-  // Set current date when component mounts
+  // Set current date when component mounts - for all payment modes
   useEffect(() => {
-    const currentDate = getCurrentDate();
+    const currentDate = getCurrentDate(); // For display (dd/mm/yyyy)
+    const currentDateForInput = getCurrentDateForInput(); // For HTML date inputs (YYYY-MM-DD)
     setPaymentFormData((prev) => ({
       ...prev,
-      paymentDate: currentDate
+      paymentDate: currentDate, // Cash (display format)
+      dd_paymentDate: currentDateForInput, // DD (HTML date input format)
+      cheque_paymentDate: currentDateForInput, // Cheque (HTML date input format)
+      card_paymentDate: currentDateForInput // Credit/Debit Card (HTML date input format)
     }));
   }, []);
+  
+  // Auto-populate payment date when switching between payment modes
+  useEffect(() => {
+    const currentDate = getCurrentDate(); // For display (dd/mm/yyyy)
+    const currentDateForInput = getCurrentDateForInput(); // For HTML date inputs (YYYY-MM-DD)
+    setPaymentFormData((prev) => {
+      const updated = { ...prev };
+      // Always set payment date for the currently active tab (auto-populate on tab switch)
+      if (activeTab === "cash") {
+        updated.paymentDate = currentDate; // Cash uses display format
+      } else if (activeTab === "dd") {
+        updated.dd_paymentDate = currentDateForInput; // DD uses HTML date input format
+      } else if (activeTab === "cheque") {
+        updated.cheque_paymentDate = currentDateForInput; // Cheque uses HTML date input format
+      } else if (activeTab === "card") {
+        updated.card_paymentDate = currentDateForInput; // Card uses HTML date input format
+      }
+      return updated;
+    });
+  }, [activeTab]);
  
   // Auto-populate amount field: appFee + amount (for both school and college)
   // Skip auto-population ONLY if application is already sold/confirmed (edit mode)
@@ -655,26 +691,56 @@ const PaymentPopup = ({
     const statusLower = status.toLowerCase().trim();
     
     // Statuses that mean payment was already collected (should NOT auto-populate)
+    // "not confirmed" means application is sold but not yet confirmed (payment already collected)
     const isSold = statusLower === "sold" ||
                    statusLower === "confirmed" ||
+                   statusLower === "not confirmed" ||  // ← "not confirmed" means sold (payment collected)
                    statusLower === "fast sold" ||
                    statusLower === "fastsold" ||
-                   statusLower === "fast sale";
+                   statusLower === "fast sale" ||
+                   statusLower === "fastsale" ||
+                   statusLower.includes("fast sold") ||
+                   statusLower.includes("fastsold");
+    
+    // Check if this is specifically a fast sale (payment already collected in fast sale)
+    const isFastSale = statusLower === "fast sold" ||
+                       statusLower === "fastsold" ||
+                       statusLower === "fast sale" ||
+                       statusLower === "fastsale" ||
+                       statusLower.includes("fast sold") ||
+                       statusLower.includes("fastsold");
     
     // Statuses that mean payment is still pending (SHOULD auto-populate)
+    // Note: "not confirmed" is NOT here because it means payment was already collected
     const isPaymentPending = statusLower === "payment pending" ||
                              statusLower === "pending payment" ||
-                             statusLower === "pending" ||
-                             statusLower === "not confirmed";  // ← Added "not confirmed"
+                             statusLower === "pending";
    
-    console.log("📊 Status check:", { status, statusLower, isSold, isPaymentPending, isConfirmation });
-   
-    // Skip auto-population ONLY if:
-    // 1. Application is already sold/confirmed (they already paid during sale)
-    // 2. AND this is a confirmation flow (not a combined sale & confirmation)
-    // 3. AND payment is NOT pending
-    if (isSold && isConfirmation && !isPaymentPending) {
-      console.log("🚫 Skipping auto-population - Application is already sold/confirmed and this is confirmation-only:", status);
+    console.log("📊 Status check:", { status, statusLower, isSold, isFastSale, isPaymentPending, isConfirmation });
+    
+    // Skip auto-population if:
+    // 1. Application is already sold/confirmed (payment already collected)
+    // 2. AND payment is NOT pending
+    // This applies to BOTH regular sale flows AND confirmation flows
+    // If payment was already collected in fast sale, don't ask for payment again
+    if (isSold && !isPaymentPending) {
+      if (!isConfirmation) {
+        // Regular sale flow: Skip auto-population if already fast sold (payment already collected)
+        console.log("🚫 Skipping auto-population - Application is already fast sold (payment already collected) and this is a regular sale flow:", status);
+        return;
+      } else {
+        // Confirmation flow: Skip auto-population if already sold/confirmed (payment already collected in fast sale)
+        console.log("🚫 Skipping auto-population - Application is already fast sold/confirmed (payment already collected) and this is a confirmation flow:", status);
+        console.log("   Payment was already collected during fast sale, no need to collect again in confirmation");
+        console.log("   isFastSale:", isFastSale, "isSold:", isSold);
+        return;
+      }
+    }
+    
+    // Additional check: If this is a confirmation flow and application was fast sold, skip auto-population
+    // This is a safety check in case the status wasn't correctly identified above
+    if (isConfirmation && isFastSale && !isPaymentPending) {
+      console.log("🚫 Skipping auto-population - Additional check: Confirmation flow for fast sold application (payment already collected)");
       return;
     }
     
@@ -683,20 +749,25 @@ const PaymentPopup = ({
       console.log("✅ Continuing auto-population - Payment is pending (status:", status, ")");
     } else if (isConfirmation && !isSold) {
       console.log("✅ Continuing auto-population - This is a combined Sale & Confirmation flow (status:", status, ")");
-    } else if (!isConfirmation) {
-      console.log("✅ Continuing auto-population - This is a sale flow");
+    } else if (!isConfirmation && !isSold) {
+      console.log("✅ Continuing auto-population - This is a sale flow (application not yet sold)");
     }
    
     // Get appFee and amount from applicationDetailsData or detailsObject
     let appFee = 0;
     let amount = 0;
+    let previouslySubmittedAmount = null;
    
     if (applicationDetailsData) {
+      // Check for previously submitted amount (from fast sale) first
+      previouslySubmittedAmount = applicationDetailsData.previouslySubmittedAmount || null;
+      
       // Check both "appFee" and "applicationFee" field names
       appFee = parseFloat(applicationDetailsData.appFee || applicationDetailsData.applicationFee) || 0;
       amount = parseFloat(applicationDetailsData.amount) || 0;
       console.log("✅ Using applicationDetailsData - appFee:", appFee, "amount:", amount);
       console.log("   - Raw values: appFee field:", applicationDetailsData.appFee, "applicationFee field:", applicationDetailsData.applicationFee, "amount field:", applicationDetailsData.amount);
+      console.log("   - Previously submitted amount:", previouslySubmittedAmount);
     } else if (detailsObject) {
       // Check both "appFee" and "applicationFee" field names
       appFee = parseFloat(detailsObject.appFee || detailsObject.applicationFee) || 0;
@@ -707,8 +778,26 @@ const PaymentPopup = ({
       console.log("❌ No data source found for appFee and amount");
     }
    
-    const totalAmount = appFee + amount;
-    console.log("💰 Total amount calculated:", totalAmount);
+    // For regular sale flows, always calculate appFee + amount
+    // For confirmation flows, use previously submitted amount if available (payment already collected)
+    // Otherwise, calculate total as appFee + amount
+    let totalAmount;
+    
+    if (isConfirmation && previouslySubmittedAmount) {
+      // Confirmation flow: Use previously submitted amount (payment was already collected in fast sale)
+      totalAmount = parseFloat(previouslySubmittedAmount);
+      console.log("💰 Confirmation flow - Using previously submitted payment amount from fast sale:", totalAmount);
+    } else {
+      // Regular sale flow: Always calculate appFee + amount (don't use previously submitted amount)
+      totalAmount = appFee + amount;
+      if (previouslySubmittedAmount) {
+        console.log("💰 Regular sale flow - Ignoring previously submitted amount, calculating appFee + amount");
+        console.log("   - Previously submitted amount (ignored):", previouslySubmittedAmount);
+        console.log("   - Calculated total (appFee + amount):", totalAmount);
+      } else {
+        console.log("💰 Total amount calculated (appFee + amount):", totalAmount);
+      }
+    }
    
     if (totalAmount > 0) {
       console.log("✅ Auto-populating amount in PaymentPopup:", {
@@ -844,6 +933,13 @@ const PaymentPopup = ({
           // Map college application sale complete form data to API payload
           console.log('🔍 ===== COLLEGE APPLICATION SALE COMPLETE DATA BEFORE MAPPING (PaymentPopup) =====');
           console.log('collegeFormData (full form):', collegeFormData);
+          console.log('collegeFormData.siblings:', collegeFormData?.siblings);
+          console.log('collegeFormData.siblings type:', typeof collegeFormData?.siblings);
+          console.log('collegeFormData.siblings is array?', Array.isArray(collegeFormData?.siblings));
+          console.log('collegeFormData.siblings length:', collegeFormData?.siblings?.length || 0);
+          if (collegeFormData?.siblings && collegeFormData.siblings.length > 0) {
+            console.log('  - First sibling in collegeFormData:', collegeFormData.siblings[0]);
+          }
           console.log('paymentFormData:', paymentFormData);
           console.log('detailsObject:', detailsObject);
           console.log('activeTab:', activeTab);

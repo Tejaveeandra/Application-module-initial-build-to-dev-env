@@ -99,22 +99,11 @@ const ConcessionInformation = () => {
     setFieldValue(name, digitsOnly, true); // true = shouldValidate, triggers validation immediately
    
     // Validate field to show errors below the field (no alert)
-    formik.validateField(name).then(() => {
-      // Get all errors after validation
-      const allErrors = formik.errors;
-      const fieldError = formik.errors[name];
-     
-      // Log for debugging (no alert to avoid blocking typing)
-      console.log(`🔍 Validated ${name}, error:`, fieldError);
-      console.log('🔍 All form errors:', allErrors);
-    });
+    formik.validateField(name);
    
     // Also store the concession type ID separately
     if (firstYearTypeId !== undefined) {
       setFieldValue("firstYearConcessionTypeId", firstYearTypeId);
-      console.log('✅ Stored firstYearConcessionTypeId:', firstYearTypeId, 'for amount:', digitsOnly);
-    } else {
-      console.warn('⚠️ Could not find "1st year" concession type ID');
     }
   };
  
@@ -137,7 +126,6 @@ const ConcessionInformation = () => {
         // If validation passes (no error), clear the error
         if (!formik.errors[name]) {
           setFieldError(name, undefined);
-          console.log(`✅ Cleared error for ${name} after entering valid value`);
         }
       });
     }
@@ -149,9 +137,6 @@ const ConcessionInformation = () => {
     // Also store the concession type ID separately
     if (secondYearTypeId !== undefined) {
       setFieldValue("secondYearConcessionTypeId", secondYearTypeId);
-      console.log('✅ Stored secondYearConcessionTypeId:', secondYearTypeId, 'for amount:', digitsOnly);
-    } else {
-      console.warn('⚠️ Could not find "2nd year" concession type ID');
     }
   };
  
@@ -169,7 +154,6 @@ const ConcessionInformation = () => {
           setFieldError(name, undefined);
         }
       });
-      console.log(`✅ Cleared error for ${name} after selection`);
     }
    
     setFieldValue(name, value);
@@ -178,7 +162,6 @@ const ConcessionInformation = () => {
     if (value && concessionReasonNameToId.has(value)) {
       const reasonId = concessionReasonNameToId.get(value);
       setFieldValue("concessionReasonId", reasonId);
-      console.log('✅ Stored concessionReasonId:', reasonId, 'for reason:', value);
     } else if (!value) {
       setFieldValue("concessionReasonId", null);
     }
@@ -198,7 +181,6 @@ const ConcessionInformation = () => {
           setFieldError(name, undefined);
         }
       });
-      console.log(`✅ Cleared error for ${name} after selection`);
     }
    
     setFieldValue(name, value);
@@ -207,7 +189,6 @@ const ConcessionInformation = () => {
     if (value && employeeNameToId.has(value)) {
       const employeeId = employeeNameToId.get(value);
       setFieldValue("authorizedById", employeeId);
-      console.log('✅ Stored authorizedById:', employeeId, 'for employee:', value);
     } else if (!value) {
       setFieldValue("authorizedById", null);
     }
@@ -227,7 +208,6 @@ const ConcessionInformation = () => {
           setFieldError(name, undefined);
         }
       });
-      console.log(`✅ Cleared error for ${name} after selection`);
     }
    
     setFieldValue(name, value);
@@ -236,7 +216,6 @@ const ConcessionInformation = () => {
     if (value && employeeNameToId.has(value)) {
       const employeeId = employeeNameToId.get(value);
       setFieldValue("referredById", employeeId);
-      console.log('✅ Stored referredById:', employeeId, 'for employee:', value);
     } else if (!value) {
       setFieldValue("referredById", null);
     }
@@ -251,7 +230,6 @@ const ConcessionInformation = () => {
       const firstYearTypeId = getConcessionTypeIdByLabel("1st year");
       if (firstYearTypeId !== undefined) {
         setFieldValue("firstYearConcessionTypeId", firstYearTypeId);
-        console.log('🔄 Synced firstYearConcessionTypeId:', firstYearTypeId);
       }
     }
    
@@ -260,7 +238,6 @@ const ConcessionInformation = () => {
       const secondYearTypeId = getConcessionTypeIdByLabel("2nd year");
       if (secondYearTypeId !== undefined) {
         setFieldValue("secondYearConcessionTypeId", secondYearTypeId);
-        console.log('🔄 Synced secondYearConcessionTypeId:', secondYearTypeId);
       }
     }
    
@@ -270,7 +247,6 @@ const ConcessionInformation = () => {
       if (concessionReasonNameToId.has(values.concessionReason)) {
         const reasonId = concessionReasonNameToId.get(values.concessionReason);
         setFieldValue("concessionReasonId", reasonId);
-        console.log('🔄 Synced concessionReasonId (exact match):', reasonId, 'for reason:', values.concessionReason);
       } else {
         // Try case-insensitive match
         const reasonLabel = String(values.concessionReason).trim();
@@ -279,7 +255,6 @@ const ConcessionInformation = () => {
             setFieldValue("concessionReasonId", id);
             // Also update the reason value to match the dropdown format
             setFieldValue("concessionReason", key);
-            console.log('🔄 Synced concessionReasonId (case-insensitive):', id, 'for reason:', reasonLabel, 'matched with:', key);
             break;
           }
         }
@@ -292,14 +267,12 @@ const ConcessionInformation = () => {
       if (employeeNameToId.has(authorizedByLabel)) {
         const employeeId = employeeNameToId.get(authorizedByLabel);
         setFieldValue("authorizedById", employeeId);
-        console.log('🔄 Synced authorizedById:', employeeId, 'for employee:', values.authorizedBy);
       } else {
         // Try case-insensitive match
         for (const [key, id] of employeeNameToId.entries()) {
           if (key.toLowerCase() === authorizedByLabel.toLowerCase()) {
             setFieldValue("authorizedById", id);
             setFieldValue("authorizedBy", key);
-            console.log('🔄 Synced authorizedById (case-insensitive):', id, 'for employee:', values.authorizedBy, 'matched with:', key);
             break;
           }
         }
@@ -312,14 +285,12 @@ const ConcessionInformation = () => {
       if (employeeNameToId.has(referredByLabel)) {
         const employeeId = employeeNameToId.get(referredByLabel);
         setFieldValue("referredById", employeeId);
-        console.log('🔄 Synced referredById:', employeeId, 'for employee:', values.referredBy);
       } else {
         // Try case-insensitive match
         for (const [key, id] of employeeNameToId.entries()) {
           if (key.toLowerCase() === referredByLabel.toLowerCase()) {
             setFieldValue("referredById", id);
             setFieldValue("referredBy", key);
-            console.log('🔄 Synced referredById (case-insensitive):', id, 'for employee:', values.referredBy, 'matched with:', key);
             break;
           }
         }
@@ -402,23 +373,6 @@ const ConcessionInformation = () => {
               const fieldError = isConcessionAmountField
                 ? (hasError && values[fname] ? hasError : null) // Show error immediately if exists and field has value
                 : (hasError && !hasValidValue ? hasError : null);
-             
-              // Debug logging for concession fields
-              if (fname === 'firstYearConcession' || fname === 'secondYearConcession') {
-                console.log(`🔍 ${fname} Error Display Debug:`, {
-                  fieldName: fname,
-                  value: values[fname],
-                  touched: touched[fname],
-                  submitCount: submitCount,
-                  isTouched: isTouched,
-                  error: errors[fname],
-                  hasError: hasError,
-                  totalErrors: Object.keys(errors).length,
-                  hasAnyErrors: hasAnyErrors,
-                  fieldError: fieldError,
-                  willShowError: !!fieldError
-                });
-              }
              
               return (
                 <div key={fname} className={styles.clgAppSaleFieldCell}>
